@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+import os
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from csv import DictReader
@@ -114,8 +115,10 @@ def load_orcid_index_to_redis(
             "[green]Loading DOI-ORCID index files", total=len(files_to_process)
         )
 
+        mp_method = "spawn" if os.name == "nt" else "forkserver"
+
         with ProcessPoolExecutor(
-            max_workers=max_workers, mp_context=get_context("forkserver")
+            max_workers=max_workers, mp_context=get_context(mp_method)
         ) as executor:
             futures = {
                 executor.submit(_process_csv_file, path): path
