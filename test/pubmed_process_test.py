@@ -7,10 +7,16 @@
 
 import os.path
 import shutil
+import tempfile
 import unittest
 from os.path import join
 
-from oc_ds_converter.run.pubmed_process_new import *
+from oc_ds_converter.run.pubmed_process import (
+    assign_chunks,
+    find_missing_chuncks,
+    new_chunks_distribution,
+    preprocess,
+)
 
 
 class PubMedProcess(unittest.TestCase):
@@ -195,10 +201,44 @@ class PubMedProcess(unittest.TestCase):
         result = assign_chunks(n_processes, interval, n_total_rows, self.cache9, lock=None)
         self.assertEqual(result, expected)
 
+    def test_preprocess_creates_entities(self):
+        """Test that preprocess produces entity CSV files for META from the short input."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            out_dir = os.path.join(tmpdir, "out")
+            cache_path = os.path.join(tmpdir, "test_cache.json")
 
+            preprocess(
+                pubmed_csv_dir=self.input_dirt_short,
+                publishers_filepath=self.publishers_file,
+                journals_filepath=self.journals_file,
+                csv_dir=out_dir,
+                orcid_doi_filepath=self.doi_orcid,
+                interval=5,
+                testing=True,
+                cache=cache_path,
+                max_workers=1,
+            )
+
+            entity_files = [f for f in os.listdir(out_dir) if f.endswith('.csv')]
+            self.assertGreater(len(entity_files), 0, "Expected at least one entity CSV output file")
+
+            total_entities = 0
+            for fname in entity_files:
+                with open(os.path.join(out_dir, fname), 'r', encoding='utf-8') as f:
+                    total_entities += sum(1 for _ in f) - 1
+            self.assertGreater(total_entities, 0, "Expected at least one processed entity row")
+
+            self.assertFalse(
+                os.path.exists(out_dir + "_citations"),
+                "No citations directory should be created for PubMed"
+            )
 
     # def test_preprocess_base(self):
-    #     """Test base functionalities of the POCI processor for producing META csv tables"""
+    #     """Test base functionalities of the POCI processor for producing META csv tables.
+    #     NOTE: output files are now named {input_basename}_{chunk_num}.csv instead of CSVFile_N.csv.
+    #     The assertion uses assertCountEqual on content (not on filenames), so it is compatible as-is.
+    #     Requires real NIH/CrossRef API access — not suitable for CI.
+    #     """
     #     if os.path.exists(self.output_dir):
     #         shutil.rmtree(self.output_dir)
     #     preprocess(pubmed_csv_dir=self.input_dirt_sample, publishers_filepath=self.publishers_file, journals_filepath= self.journals_file, csv_dir=self.output_dir, orcid_doi_filepath=self.doi_orcid)
@@ -208,7 +248,7 @@ class PubMedProcess(unittest.TestCase):
     #         with open(os.path.join(self.output_dir, file), 'r', encoding='utf-8') as f:
     #             output[file] = list(csv.DictReader(f))
     #     expected_output= {
-    #         'CSVFile_1.csv':
+    #         'CSVFile_1.csv':  # filename key is not checked — only values are used in assertCountEqual below
     #             [
     #                 {'id': 'pmid:118',
     #                  'title': 'Proceedings: Comparison of the effects of selective alpha and beta-receptor agonists on intracellular cyclic AMP levels and glycogen phosphorylase activity in guinea-pig liver.',
@@ -282,8 +322,15 @@ class PubMedProcess(unittest.TestCase):
     #     shutil.rmtree(self.output_dir)
 
     # def test_preprocess_interval_number(self):
-    #     """Test that the processed rows are correctly distributed in output files, with respect to the
-    #     interval number specified in input"""
+    #     """Test that the processed rows are correctly distributed in output files.
+    #     NOTE: interval now controls ROW RANGE per chunk, not entity count per file.
+    #     The old test expected exactly N entities per file (entity-count batching).
+    #     In the new design, each file contains entities from up to <interval> rows,
+    #     which may be fewer than <interval> entities if some rows are filtered out
+    #     (no references or cited_by). Assertions on exact entity counts per file
+    #     need to be revised to assert on total entity count and total file count instead.
+    #     Requires real NIH/CrossRef API access — not suitable for CI.
+    #     """
     #
     #     if os.path.exists(self.output_dir):
     #         shutil.rmtree(self.output_dir)
@@ -296,6 +343,8 @@ class PubMedProcess(unittest.TestCase):
     #         with open(os.path.join(self.output_dir, file), 'r', encoding='utf-8') as f:
     #             output[n_files] = len(list(csv.DictReader(f)))
     #
+    #     # UPDATE NEEDED: assertions below assumed entity-count batching (old behaviour).
+    #     # With row-range batching, replace with: total entities == 5, files <= ceil(n_rows/interval)
     #     expected_files = 3
     #     expected_ents_per_file = 2
     #     last_file_ents = 1

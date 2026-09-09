@@ -47,8 +47,6 @@ def preprocess(datacite_json_dir:str, publishers_filepath:str|None, orcid_doi_fi
     if not os.path.exists(preprocessed_citations_dir):
         os.makedirs(preprocessed_citations_dir)
 
-    bad_dir = os.path.join(csv_dir, "_bad")  # creato solo on-demand in read_json
-
     if verbose:
         if publishers_filepath or orcid_doi_filepath:
             what = list()
@@ -74,11 +72,10 @@ def preprocess(datacite_json_dir:str, publishers_filepath:str|None, orcid_doi_fi
     all_input_json = sorted(list(dict.fromkeys(all_input_json)))
 
     if not redis_storage_manager or max_workers == 1:
-        bad_list = []
         with create_progress() as progress:
             task = progress.add_task(f"[green]First iteration (citing entities)", total=len(all_input_json))
             for json_file in all_input_json:
-                chunk = read_json(json_file, bad_dir)
+                chunk = read_json(json_file)
                 if chunk:
                     was_processed = get_citations_and_metadata(json_file, chunk, preprocessed_citations_dir, csv_dir, orcid_doi_filepath,
                                        wanted_doi_filepath, publishers_filepath, storage_path,
@@ -87,23 +84,19 @@ def preprocess(datacite_json_dir:str, publishers_filepath:str|None, orcid_doi_fi
                                         use_viaf_api=use_viaf_api, use_wikidata_api=use_wikidata_api)
                     advance_progress(progress, task, processed=was_processed)
                 else:
-                    bad_list.append(json_file)
                     advance_progress(progress, task, processed=False)
 
         with create_progress() as progress:
             task = progress.add_task(f"[green]Second iteration (cited entities)", total=len(all_input_json))
             for json_file in all_input_json:
-                if json_file not in bad_list:
-                    chunk = read_json(json_file, bad_dir)
-                    if chunk:
-                        was_processed = get_citations_and_metadata(json_file, chunk, preprocessed_citations_dir, csv_dir, orcid_doi_filepath,
-                                        wanted_doi_filepath, publishers_filepath, storage_path,
-                                        redis_storage_manager,
-                                        testing, cache, is_first_iteration=False, use_orcid_api=use_orcid_api, use_ror_api=use_ror_api,
-                                            use_viaf_api=use_viaf_api, use_wikidata_api=use_wikidata_api)
-                        advance_progress(progress, task, processed=was_processed)
-                    else:
-                        advance_progress(progress, task, processed=False)
+                chunk = read_json(json_file)
+                if chunk:
+                    was_processed = get_citations_and_metadata(json_file, chunk, preprocessed_citations_dir, csv_dir, orcid_doi_filepath,
+                                    wanted_doi_filepath, publishers_filepath, storage_path,
+                                    redis_storage_manager,
+                                    testing, cache, is_first_iteration=False, use_orcid_api=use_orcid_api, use_ror_api=use_ror_api,
+                                        use_viaf_api=use_viaf_api, use_wikidata_api=use_wikidata_api)
+                    advance_progress(progress, task, processed=was_processed)
                 else:
                     advance_progress(progress, task, processed=False)
 
@@ -112,7 +105,7 @@ def preprocess(datacite_json_dir:str, publishers_filepath:str|None, orcid_doi_fi
             # Pass 1: is_first_iteration=True
             futures_pass1 = []
             for json_file in tqdm(all_input_json):
-                chunk = read_json(json_file, bad_dir)
+                chunk = read_json(json_file)
                 if chunk:
                     future = executor.submit(
                         get_citations_and_metadata,
@@ -132,7 +125,7 @@ def preprocess(datacite_json_dir:str, publishers_filepath:str|None, orcid_doi_fi
             # Pass 2: is_first_iteration=False
             futures_pass2 = []
             for json_file in tqdm(all_input_json):
-                chunk = read_json(json_file, bad_dir)
+                chunk = read_json(json_file)
                 if chunk:
                     future = executor.submit(
                         get_citations_and_metadata,
@@ -475,7 +468,7 @@ def pathoo(path:str) -> None:
     if not os.path.exists(os.path.dirname(path)):
         os.makedirs(os.path.dirname(path))
 
-def read_json(json_path, bad_dir: str = None, preview_chars: int = 100):
+def read_json(json_path, preview_chars: int = 100):
     try:
         with open(json_path, 'r', encoding='utf-8') as json_object:
             content = json_object.read()
@@ -510,18 +503,11 @@ def read_json(json_path, bad_dir: str = None, preview_chars: int = 100):
             preview += '...' if len(preview) == preview_chars else ''
         except Exception:
             preview = 'Unable to preview'
-
         print(f"[JSON ERROR] file={json_path}: {e}\n  preview: {preview}")
+        return None
 
-        if bad_dir:
-            os.makedirs(bad_dir, exist_ok=True)
-            bad_fp = os.path.join(bad_dir, Path(json_path).name + '.bad.json')
-            try:
-                Path(json_path).replace(bad_fp)
-            except Exception:
-                with open(bad_fp, 'wb') as bf:
-                    bf.write(Path(json_path).read_bytes())
-
+    except Exception as e:
+        print(f"[READ ERROR] file={json_path}: {e}")
         return None
 
 
