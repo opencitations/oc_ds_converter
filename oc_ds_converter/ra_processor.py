@@ -95,6 +95,7 @@ class RaProcessor(object):
             if orcid:
                 orcid_manager = ORCIDManager(use_api_service=False)
                 orcid = orcid_manager.normalise(orcid, include_prefix=False)
+                assert orcid is not None
                 orcid = orcid if orcid_manager.check_digit(orcid) else None
             elif dict_orcid and f_name:
                 for ori in dict_orcid:

@@ -11,8 +11,7 @@ import unittest
 from os import makedirs
 from os.path import exists, join
 
-from oc_ds_converter.oc_idmanager import *
-from oc_ds_converter.oc_idmanager.jid import JIDManager
+from oc_ds_converter.oc_idmanager.wikipedia import WikipediaManager
 from oc_ds_converter.oc_idmanager.url import URLManager
 
 
@@ -85,9 +84,15 @@ class IdentifierManagerTest(unittest.TestCase):
         self.assertTrue(wpm_file.normalise(self.valid_wikipedia_1, include_prefix=True) in self.data)
         self.assertTrue(wpm_file.normalise(self.valid_wikipedia_2, include_prefix=True) in self.data)
         self.assertTrue(wpm_file.normalise(self.invalid_wikipedia_1, include_prefix=True) in self.data)
-        self.assertTrue(wpm_file.is_valid((wpm_file.normalise(self.valid_wikipedia_1, include_prefix=True))))
-        self.assertTrue(wpm_file.is_valid((wpm_file.normalise(self.valid_wikipedia_2, include_prefix=True))))
-        self.assertFalse(wpm_file.is_valid((wpm_file.normalise(self.invalid_wikipedia_1, include_prefix=True))))
+        norm_id = wpm_file.normalise(self.valid_wikipedia_1, include_prefix=True)
+        assert norm_id is not None
+        self.assertTrue(wpm_file.is_valid(norm_id))
+        norm_id = wpm_file.normalise(self.valid_wikipedia_2, include_prefix=True)
+        assert norm_id is not None
+        self.assertTrue(wpm_file.is_valid(norm_id))
+        norm_id = wpm_file.normalise(self.invalid_wikipedia_1, include_prefix=True)
+        assert norm_id is not None
+        self.assertFalse(wpm_file.is_valid(norm_id))
 
         clean_data = {}
         wpm_nofile_noapi = WikipediaManager(clean_data, use_api_service=False)

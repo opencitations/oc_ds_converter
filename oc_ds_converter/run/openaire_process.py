@@ -97,12 +97,14 @@ def preprocess(
         all_files, targz_fd = get_all_files_by_type(os.path.join(openaire_json_dir, tar), req_type)
         if max_workers == 1:
             for filename in all_files:
+                assert isinstance(filename, str)
                 get_citations_and_metadata(tar, preprocessed_citations_dir, csv_dir, filename, orcid_doi_filepath, publishers_filepath, testing, cache, target, exclude_existing, storage_path)
 
 
         elif max_workers > 1:
             with ProcessPoolExecutor(max_workers=max_workers, mp_context=get_context('spawn')) as executor:
                 for filename in all_files:
+                    assert isinstance(filename, str)
                     executor.submit(
                         get_citations_and_metadata,
                         tar, preprocessed_citations_dir, csv_dir, filename, orcid_doi_filepath, publishers_filepath, testing, cache, target, exclude_existing, storage_path

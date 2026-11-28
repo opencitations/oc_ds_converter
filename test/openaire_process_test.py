@@ -7,7 +7,10 @@ import os.path
 import shutil
 import unittest
 from os.path import join
-from oc_ds_converter.run.openaire_process import *
+import csv
+import json
+
+from oc_ds_converter.run.openaire_process import preprocess
 
 
 class OpenAireProcessTest(unittest.TestCase):
@@ -216,7 +219,6 @@ class OpenAireProcessTest(unittest.TestCase):
         encountered_ids = set()
         unique_entities = 0
 
-        citations_files_n = len(list(os.listdir(citations_output_path)))
         for file in os.listdir(citations_output_path):
             with open(os.path.join(citations_output_path, file), 'r', encoding='utf-8') as f:
                 cits_rows = list(csv.DictReader(f))
@@ -275,7 +277,6 @@ class OpenAireProcessTest(unittest.TestCase):
         encountered_ids = set()
         unique_entities = 0
 
-        citations_files_n = len(list(os.listdir(citations_output_path)))
         for file in os.listdir(citations_output_path):
             with open(os.path.join(citations_output_path, file), 'r', encoding='utf-8') as f:
                 cits_rows = list(csv.DictReader(f))
@@ -330,7 +331,6 @@ class OpenAireProcessTest(unittest.TestCase):
         encountered_ids = set()
         unique_entities = 0
 
-        citations_files_n = len(list(os.listdir(citations_output_path)))
         for file in os.listdir(citations_output_path):
             with open(os.path.join(citations_output_path, file), 'r', encoding='utf-8') as f:
                 cits_rows = list(csv.DictReader(f))

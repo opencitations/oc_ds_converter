@@ -9,8 +9,6 @@ from os import makedirs, remove
 from os.path import exists, join
 
 from oc_ds_converter.oc_idmanager.jid import JIDManager
-from oc_ds_converter.oc_idmanager.oc_data_storage.sqlite_manager import SqliteStorageManager
-from oc_ds_converter.oc_idmanager.oc_data_storage.in_memory_manager import InMemoryStorageManager
 from oc_ds_converter.oc_idmanager.oc_data_storage.redis_manager import RedisStorageManager
 
 
@@ -58,9 +56,15 @@ class JidIdentifierManagerTest(unittest.TestCase):
         self.assertTrue(jm_file.normalise(self.valid_jid_1, include_prefix=True) in self.data)
         self.assertTrue(jm_file.normalise(self.valid_jid_2, include_prefix=True) in self.data)
         self.assertTrue(jm_file.normalise(self.valid_jid_3, include_prefix=True) in self.data)
-        self.assertTrue(jm_file.is_valid(jm_file.normalise(self.valid_jid_1, include_prefix=True)))
-        self.assertTrue(jm_file.is_valid(jm_file.normalise(self.valid_jid_2, include_prefix=True)))
-        self.assertTrue(jm_file.is_valid(jm_file.normalise(self.valid_jid_3, include_prefix=True)))
+        norm_id = jm_file.normalise(self.valid_jid_1, include_prefix=True)
+        assert norm_id is not None
+        self.assertTrue(jm_file.is_valid(norm_id))
+        norm_id = jm_file.normalise(self.valid_jid_2, include_prefix=True)
+        assert norm_id is not None
+        self.assertTrue(jm_file.is_valid(norm_id))
+        norm_id = jm_file.normalise(self.valid_jid_3, include_prefix=True)
+        assert norm_id is not None
+        self.assertTrue(jm_file.is_valid(norm_id))
 
         jm_nofile_noapi = JIDManager(testing=True, use_api_service=False)
         self.assertTrue(jm_nofile_noapi.is_valid(self.valid_jid_1))
@@ -165,13 +169,16 @@ class JidIdentifierManagerTest(unittest.TestCase):
         sql_file = JIDManager(testing=True, use_api_service=True)
         for jid in to_insert:
             norm_id = sql_file.normalise(jid, include_prefix=True)
+            assert norm_id is not None
             is_valid = sql_file.is_valid(norm_id)
+            assert isinstance(is_valid, bool)
             sql_file.storage_manager.set_value(norm_id, is_valid)
 
         sql_no_api = JIDManager(testing=True, use_api_service=False)
         # Copy values from the first manager to the second for testing
         for jid in to_insert:
             norm_id = sql_no_api.normalise(jid, include_prefix=True)
+            assert norm_id is not None
             value = sql_file.storage_manager.get_value(norm_id)
             if value is not None:
                 sql_no_api.storage_manager.set_value(norm_id, value)
@@ -227,7 +234,9 @@ class JidIdentifierManagerTest(unittest.TestCase):
         redis_file = JIDManager(storage_manager=storage_manager, use_api_service=True)
         for id in to_insert:
             norm_id = redis_file.normalise(id, include_prefix=True)
+            assert norm_id is not None
             is_valid = redis_file.is_valid(norm_id)
+            assert isinstance(is_valid, bool)
             # insert_tup = (norm_id, is_valid)
             redis_file.storage_manager.set_value(norm_id, is_valid)
 

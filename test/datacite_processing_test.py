@@ -5,10 +5,12 @@
 #
 # SPDX-License-Identifier: ISC
 
+import os
 import unittest
 import json
+from os import makedirs
 from oc_ds_converter.lib.csvmanager import CSVManager
-from oc_ds_converter.lib.jsonmanager import *
+from oc_ds_converter.lib.jsonmanager import load_json
 from oc_ds_converter.datacite.datacite_processing import DataciteProcessing
 
 from oc_ds_converter.oc_idmanager.oc_data_storage.redis_manager import RedisStorageManager
@@ -510,27 +512,39 @@ class TestDataciteProcessing(unittest.TestCase):
         wikidata_man_exp_2 = d_processing.get_id_manager(wikidata_string, ra_man_dict)
 
         # check that the idmanager for the issn was returned and that it works as expected
+        assert issn_man_exp is not None
         self.assertTrue(issn_man_exp.is_valid(issn_id))
+        assert issn_man_exp_2 is not None
         self.assertTrue(issn_man_exp_2.is_valid(issn_id))
 
         # check that the idmanager for the isbn was returned and that it works as expected
+        assert isbn_man_exp is not None
         self.assertTrue(isbn_man_exp.is_valid(isbn_id))
+        assert isbn_man_exp_2 is not None
         self.assertTrue(isbn_man_exp_2.is_valid(isbn_id))
 
         # check that the idmanager for the orcid was returned and that it works as expected
+        assert orcid_man_exp is not None
         self.assertTrue(orcid_man_exp.is_valid(orcid_id))
+        assert orcid_man_exp_2 is not None
         self.assertTrue(orcid_man_exp_2.is_valid(orcid_id))
 
         # check that the idmanager for the ror was returned and that it works as expected
+        assert ror_man_exp is not None
         self.assertTrue(ror_man_exp.is_valid(ror_id))
+        assert ror_man_exp_2 is not None
         self.assertTrue(ror_man_exp_2.is_valid(ror_id))
 
         # check that the idmanager for the viaf was returned and that it works as expected
+        assert viaf_man_exp is not None
         self.assertTrue(viaf_man_exp.is_valid(viaf_id))
+        assert viaf_man_exp_2 is not None
         self.assertTrue(viaf_man_exp_2.is_valid(viaf_id))
 
         # check that the idmanager for the wikidata was returned and that it works as expected
+        assert wikidata_man_exp is not None
         self.assertTrue(wikidata_man_exp.is_valid(wikidata_id))
+        assert wikidata_man_exp_2 is not None
         self.assertTrue(wikidata_man_exp_2.is_valid(wikidata_id))
 
         d_processing.storage_manager.delete_storage()
@@ -712,6 +726,7 @@ class TestDataciteProcessing(unittest.TestCase):
     def test_csv_creator2(self):
         datacite_processor = DataciteProcessing()
         data = load_json(DATA, None)
+        assert data is not None
         output = list()
         for item in data['data']:
             tabular_data = datacite_processor.csv_creator(item)
@@ -1008,6 +1023,7 @@ class TestDataciteProcessing(unittest.TestCase):
         test_name = "Smith, John"
 
         # l'indice DOI→ORCID viene popolato
+        assert isinstance(dp.orcid_index, CSVManager)
         dp.orcid_index.data = {test_doi: {f"{test_name} [orcid:{test_orcid}]"}}
 
         out = dp.find_datacite_orcid([test_orcid], test_doi)
@@ -1476,10 +1492,10 @@ class TestDataciteProcessing(unittest.TestCase):
 
         # Create DataciteProcessing instance with ORCID index
         dp = DataciteProcessing()
+        assert isinstance(dp.orcid_index, CSVManager)
         dp.orcid_index.data = {test_doi: {f"{test_name} [orcid:{test_orcid}]"}}
 
         # Test Case 1: ORCID found in index
-        inp_1 = [test_orcid]
         out_1 = dp.find_datacite_orcid([test_orcid], test_doi)
         exp_1 = f"orcid:{test_orcid}"
         self.assertEqual(out_1, exp_1)
@@ -1487,13 +1503,11 @@ class TestDataciteProcessing(unittest.TestCase):
         self.assertTrue(dp.tmp_orcid_m.storage_manager.get_value(f"orcid:{test_orcid}"))
 
         # Test Case 2: ORCID not in index but valid via API
-        inp_2 = ["0000-0003-4082-1500"]
         out_2 = dp.find_datacite_orcid(["0000-0003-4082-1500"], test_doi)
         exp_2 = "orcid:0000-0003-4082-1500"
         self.assertEqual(out_2, exp_2)
 
         # Test Case 3: ORCID not in index and invalid
-        inp_3 = ["0000-0000-0000-0000"]
         out_3 = dp.find_datacite_orcid(["0000-0000-0000-0000"], test_doi)
         exp_3 = ""
         self.assertEqual(out_3, exp_3)
@@ -1505,7 +1519,6 @@ class TestDataciteProcessing(unittest.TestCase):
         self.assertEqual(out_4, exp_4)
 
         # Test Case 5: Multiple ORCIDs, first one valid
-        inp_5 = [test_orcid, "0000-0000-0000-0000"]
         out_5 = dp.find_datacite_orcid([test_orcid, "0000-0000-0000-0000"], test_doi)
         exp_5 = f"orcid:{test_orcid}"
         self.assertEqual(out_5, exp_5)
@@ -1559,6 +1572,7 @@ class TestDataciteProcessing(unittest.TestCase):
         doi_no_prefix = "10.1234/test-norm"
         doi_with_prefix = f"doi:{doi_no_prefix}"
         orcid = "0000-0002-1234-5678"
+        assert isinstance(dp.orcid_index, CSVManager)
         dp.orcid_index.add_value(doi_with_prefix, f"Rossi, Mario [orcid:{orcid}]")
         #  DOI senza prefisso: deve matchare comunque
         out = dp.find_datacite_orcid([orcid], doi_no_prefix)
@@ -1861,6 +1875,7 @@ class TestDataciteProcessing(unittest.TestCase):
         doi = "10.2000/test-offline-index"
         orcid = "0000-0002-1234-5678"
         name = "Doe, Jane"
+        assert isinstance(dp.orcid_index, CSVManager)
         dp.orcid_index.add_value(doi, f"{name} [orcid:{orcid}]")
         item = {
             "id": doi,
@@ -1890,6 +1905,7 @@ class TestDataciteProcessing(unittest.TestCase):
         dp = DataciteProcessing()
         doi_no_prefix = "10.3000/abc"
         orcid = "0000-0003-1445-0291"
+        assert isinstance(dp.orcid_index, CSVManager)
         dp.orcid_index.add_value(f"doi:{doi_no_prefix}", f"Schulz, Heide N [orcid:{orcid}]")
         entity_attr_dict = {
             "creators": [

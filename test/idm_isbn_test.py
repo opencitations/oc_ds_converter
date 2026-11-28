@@ -55,6 +55,12 @@ class issnIdentifierManagerTest(unittest.TestCase):
         self.assertTrue(im_file.normalise(self.valid_isbn_1, include_prefix=True) in self.data)
         self.assertTrue(im_file.normalise(self.valid_isbn_2, include_prefix=True) in self.data)
         self.assertTrue(im_file.normalise(self.invalid_isbn_2, include_prefix=True) in self.data)
-        self.assertTrue(im_file.is_valid((im_file.normalise(self.valid_isbn_1, include_prefix=True))))
-        self.assertTrue(im_file.is_valid((im_file.normalise(self.valid_isbn_2, include_prefix=True))))
-        self.assertFalse(im_file.is_valid((im_file.normalise(self.invalid_isbn_2, include_prefix=True))))
+        norm_id = im_file.normalise(self.valid_isbn_1, include_prefix=True)
+        assert norm_id is not None
+        self.assertTrue(im_file.is_valid(norm_id))
+        norm_id = im_file.normalise(self.valid_isbn_2, include_prefix=True)
+        assert norm_id is not None
+        self.assertTrue(im_file.is_valid(norm_id))
+        norm_id = im_file.normalise(self.invalid_isbn_2, include_prefix=True)
+        assert norm_id is not None
+        self.assertFalse(im_file.is_valid(norm_id))

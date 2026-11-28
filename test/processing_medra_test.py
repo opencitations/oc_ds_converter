@@ -6,6 +6,7 @@
 
 import unittest
 
+from bs4 import BeautifulSoup
 from oc_ds_converter.oc_idmanager import DOIManager
 from oc_ds_converter.lib.file_manager import call_api
 
@@ -20,6 +21,7 @@ class MedraProcessingTest(unittest.TestCase):
     def test_extract_from_medra_article(self):
         url = f'{MEDRA_API}10.3233/DS-210053'
         item = call_api(url, HEADERS, 'xml')
+        assert isinstance(item, BeautifulSoup)
         medra_processing = MedraProcessing()
         output = medra_processing.csv_creator(item)
         expected_output = {'id': 'doi:10.3233/ds-210053', 'title': 'Packaging research artefacts with RO-Crate',
@@ -31,6 +33,7 @@ class MedraProcessingTest(unittest.TestCase):
     def test_extract_from_medra_book(self):
         url = f'{MEDRA_API}10.23775/20221026'
         item = call_api(url, HEADERS, 'xml')
+        assert isinstance(item, BeautifulSoup)
         medra_processing = MedraProcessing()
         output = medra_processing.csv_creator(item)
         expected_output = {'id': 'doi:10.23775/20221026', 'title': 'Book of Abstract: 2nd International PEROSH conference on Prolonging Working Life',
@@ -41,6 +44,7 @@ class MedraProcessingTest(unittest.TestCase):
     def test_extract_from_medra_series(self):
         url = f'{MEDRA_API}10.17426/58141'
         item = call_api(url, HEADERS, 'xml')
+        assert isinstance(item, BeautifulSoup)
         medra_processing = MedraProcessing()
         output = medra_processing.csv_creator(item)
         expected_output = {
@@ -52,6 +56,7 @@ class MedraProcessingTest(unittest.TestCase):
     def test_extract_from_medra_book_chapter(self):
         url = f'{MEDRA_API}10.2357/9783739880303-105'
         item = call_api(url, HEADERS, 'xml')
+        assert isinstance(item, BeautifulSoup)
         medra_processing = MedraProcessing()
         output = medra_processing.csv_creator(item)
         expected_output = {'id': 'doi:10.2357/9783739880303-105', 'title': 'Kapitel 11: Sturmwarndienst und Seenotrettung', 'author': 'Wassermann, Matthias', 'issue': '', 'volume': '', 'venue': 'Bodenseeschifferpatent kompakt', 'pub_date': '2020', 'pages': '', 'type': 'book chapter', 'publisher': '', 'editor': ''}

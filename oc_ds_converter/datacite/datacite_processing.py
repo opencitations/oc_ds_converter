@@ -9,56 +9,41 @@ import html
 import re
 import warnings
 import os
-from xml.etree.ElementInclude import include
 
-import fakeredis
 import csv
 import json
 
 from bs4 import BeautifulSoup
-from pandas.core.apply import include_axis
-from soupsieve.util import lower
 
 from oc_ds_converter.oc_idmanager import WikidataManager
 from oc_ds_converter.oc_idmanager.doi import DOIManager
 from oc_ds_converter.oc_idmanager.orcid import ORCIDManager
-from oc_ds_converter.lib.master_of_regex import *
 from oc_ds_converter.oc_idmanager.oc_data_storage.storage_manager import StorageManager
-from oc_ds_converter.oc_idmanager.oc_data_storage.in_memory_manager import InMemoryStorageManager
-from oc_ds_converter.oc_idmanager.oc_data_storage.sqlite_manager import SqliteStorageManager
 from oc_ds_converter.oc_idmanager.issn import ISSNManager
 from oc_ds_converter.oc_idmanager.isbn import ISBNManager
 
 #for publishers
-from oc_ds_converter.oc_idmanager.arxiv import ArXivManager
 from oc_ds_converter.oc_idmanager.ror import RORManager
 from oc_ds_converter.oc_idmanager.viaf import ViafManager
-from oc_ds_converter.oc_idmanager.crossref import CrossrefManager
 
 from oc_ds_converter.datasource.redis import RedisDataSource
 from oc_ds_converter.ra_processor import RaProcessor
-from typing import Dict, List, Tuple, Optional, Type, Callable
+from oc_ds_converter.datasource.orcid_index import OrcidIndexInterface
+from oc_ds_converter.lib.csvmanager import CSVManager
+from typing import List, Tuple, Optional
 from pathlib import Path
-from typing import List, Tuple
 
-from bs4 import BeautifulSoup
 
-from oc_ds_converter.datasource.redis import FakeRedisWrapper, RedisDataSource
+from oc_ds_converter.datasource.redis import FakeRedisWrapper
 from oc_ds_converter.lib.cleaner import Cleaner
-from oc_ds_converter.oc_idmanager.doi import DOIManager
-from oc_ds_converter.oc_idmanager.isbn import ISBNManager
-from oc_ds_converter.oc_idmanager.issn import ISSNManager
 from oc_ds_converter.oc_idmanager.oc_data_storage.redis_manager import RedisStorageManager
-from oc_ds_converter.oc_idmanager.oc_data_storage.storage_manager import StorageManager
 from oc_ds_converter.oc_idmanager.oc_data_storage.batch_manager import BatchManager
-from oc_ds_converter.oc_idmanager.orcid import ORCIDManager
-from oc_ds_converter.ra_processor import RaProcessor
 
 warnings.filterwarnings("ignore", category=UserWarning, module='bs4')
 
 
 class DataciteProcessing(RaProcessor):
-    def __init__(self, orcid_index: str = None, doi_csv: str = None, publishers_filepath_dc: str = None,
+    def __init__(self, orcid_index: str | OrcidIndexInterface | CSVManager | None = None, doi_csv: str | None = None, publishers_filepath_dc: str | None = None,
                  testing: bool = True, storage_manager: Optional[StorageManager] = None,
                  use_orcid_api: bool = True, use_ror_api: bool = True, use_viaf_api:bool = True, use_wikidata_api:bool = True,
                  exclude_existing: bool = False):
@@ -384,6 +369,7 @@ class DataciteProcessing(RaProcessor):
             if schema in self.ra_tmp_man_dict.keys():
                 tmp_id_man = self.get_id_manager(schema, self.ra_tmp_man_dict)
                 id_man = self.get_id_manager(schema, self.ra_man_dict)
+                assert tmp_id_man is not None and id_man is not None
                 validity_value = tmp_id_man.validated_as_id(identifier)
                 if validity_value is None:
                     validity_value = id_man.validated_as_id(identifier)
@@ -401,6 +387,7 @@ class DataciteProcessing(RaProcessor):
 
     def normalise_any_id(self, id_with_prefix):
         id_man = self.get_id_manager(id_with_prefix, self.ra_man_dict)
+        assert id_man is not None
         id_no_pref = ":".join(id_with_prefix.split(":")[1:])
         norm_id_w_pref = id_man.normalise(id_no_pref, include_prefix=True)
         return norm_id_w_pref
@@ -606,6 +593,7 @@ class DataciteProcessing(RaProcessor):
 
         elif schema in self.accepted_identifiers_ra:
             tmp_id_man = self.get_id_manager(schema, self.ra_tmp_man_dict)
+            assert tmp_id_man is not None
             use_schema_api = getattr(self, f"use_{schema}_api", False)
             if norm_id in self._redis_values_ra:
                 tmp_id_man.storage_manager.set_value(norm_id, True)

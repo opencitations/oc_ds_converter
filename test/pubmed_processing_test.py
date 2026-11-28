@@ -7,7 +7,6 @@ import csv
 import os
 import unittest
 
-from oc_ds_converter.lib.jsonmanager import *
 
 from oc_ds_converter.pubmed.pubmed_processing import PubmedProcessing
 
@@ -416,11 +415,13 @@ class TestPubmedProcessing(unittest.TestCase):
              'cited_by': '7118409 6768892 2619971 2190210 3380793 20577584 8372226 7012375 856811 678527 33255345 33973855 402092 7012894 1257769 861288 1061139 3681996', 'references': '4882249 5059118 14834145 1056020 5509841'}
 
         tabular_data_no_redis_data = pubmed_processor.csv_creator(inp_ent_fake_doi)
+        assert tabular_data_no_redis_data is not None
         self.assertEqual(tabular_data_no_redis_data['id'], 'pmid:5')
 
         pubmed_processor.BR_redis.sadd('doi:10.1016/a_fake_doi', 'omid:000101')
 
         tabular_data_w_redis_data = pubmed_processor.csv_creator(inp_ent_fake_doi)
+        assert tabular_data_w_redis_data is not None
         self.assertEqual(tabular_data_w_redis_data['id'], 'pmid:5 doi:10.1016/a_fake_doi')
 
         pubmed_processor.doi_m.storage_manager.delete_storage()

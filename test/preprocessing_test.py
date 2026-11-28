@@ -3,16 +3,12 @@
 #
 # SPDX-License-Identifier: ISC
 
-import glob
-import gzip
 import json
-import math
 import os.path
 import shutil
-import tarfile
 import unittest
-from os import makedirs, listdir
-from os.path import exists, join
+from os import makedirs
+from os.path import exists
 
 import pandas as pd
 

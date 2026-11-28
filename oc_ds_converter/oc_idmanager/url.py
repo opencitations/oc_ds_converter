@@ -7,7 +7,6 @@ import urllib.parse
 from time import sleep
 
 import validators
-from oc_ds_converter.oc_idmanager import *
 from oc_ds_converter.oc_idmanager.base import IdentifierManager
 from requests import ReadTimeout, get
 from requests.exceptions import ConnectionError
@@ -25,14 +24,15 @@ class URLManager(IdentifierManager):
         self._scheme_https = "https://"
         self._scheme_http = "http://"
 
-    def is_valid(self, url, get_extra_info=False):
-        url = self.normalise(url, include_prefix=True)
+    def is_valid(self, id_string: str, get_extra_info: bool = False) -> bool | tuple[bool, dict[str, object]]:
+        url = self.normalise(id_string, include_prefix=True)
         if url is None:
             return False
         else:
             if url not in self._data or self._data[url] is None:
                 if get_extra_info:
                     info = self.exists(url, get_extra_info=True)
+                    assert isinstance(info, tuple)
                     self._data[url] = info[1]
                     return (info[0] and self.syntax_ok(url)), info[1]
                 self._data[url] = dict()
@@ -59,7 +59,7 @@ class URLManager(IdentifierManager):
         try:
             url_string = urllib.parse.quote(url_string, safe="%/:=&?~#+!$,;'@()*[]")
             return "%s%s" % (self._p if include_prefix else "", url_string)
-        except:
+        except UnicodeEncodeError:
             # Any error in processing the URL will return None
             return None
 
@@ -68,10 +68,10 @@ class URLManager(IdentifierManager):
             id_string = id_string[len(self._p):]
         return True if validators.url(self._scheme_https + id_string) else False
 
-    def exists(self, url_full, get_extra_info=False, allow_extra_api=None):
+    def exists(self, id_string: str, get_extra_info: bool = False, allow_extra_api: str | None = None) -> bool | tuple[bool, dict[str, object]]:
         valid_bool = True
         if self._use_api_service:
-            url = self.normalise(url_full)
+            url = self.normalise(id_string)
             if url is not None:
                 variations = [
                     f"https://www.{url}",

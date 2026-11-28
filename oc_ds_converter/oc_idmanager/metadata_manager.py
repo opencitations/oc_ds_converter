@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: ISC
 
 import importlib
+from typing import Any
 from urllib.parse import quote
 
 from oc_ds_converter.oc_idmanager.isbn import ISBNManager
@@ -11,9 +12,9 @@ from oc_ds_converter.oc_idmanager.orcid import ORCIDManager
 
 
 class MetadataManager():
-    def __init__(self, metadata_provider:str, api_response:dict, orcid_doi_filepath:str):
+    def __init__(self, metadata_provider:str | None, api_response:Any, orcid_doi_filepath:str):
         self.metadata_provider = metadata_provider
-        self.api_response = api_response
+        self.api_response: Any = api_response
         self.orcid_doi_filepath = orcid_doi_filepath
         self._issnm = ISSNManager()
         self._isbnm = ISBNManager()
@@ -22,8 +23,8 @@ class MetadataManager():
         self.doi_manager = DOIManager()
         self._have_api = ['crossref', 'datacite', 'medra', 'jalc']
 
-    def extract_metadata(self) -> None:
-        metadata = {'ra': self.metadata_provider}
+    def extract_metadata(self) -> dict[str, str | None]:
+        metadata: dict[str, str | None] = {'ra': self.metadata_provider}
         if self.metadata_provider is None or self.api_response is None:
             return metadata
         if self.metadata_provider == 'unknown':
@@ -36,8 +37,8 @@ class MetadataManager():
             metadata.update(getattr(metadata_processor, 'csv_creator')(api_response))                
         return metadata
 
-    def extract_from_unknown(self) -> None:
-        metadata = dict()
+    def extract_from_unknown(self) -> dict[str, str | None]:
+        metadata: dict[str, str | None] = dict()
         api_response: dict = self.api_response[0]
         if api_response.get('status') == 'Error':
             metadata['ra'] = 'unknown'

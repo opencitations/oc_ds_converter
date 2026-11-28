@@ -12,7 +12,7 @@ from urllib.parse import quote, unquote
 from oc_ds_converter.oc_idmanager.base import IdentifierManager
 from requests import ReadTimeout, get
 from requests.exceptions import ConnectionError
-from typing import Type, Optional
+from typing import Optional
 from oc_ds_converter.oc_idmanager.oc_data_storage.storage_manager import StorageManager
 from oc_ds_converter.oc_idmanager.oc_data_storage.in_memory_manager import InMemoryStorageManager
 
@@ -38,8 +38,8 @@ class WikidataManager(IdentifierManager):
         else:
             return None
 
-    def is_valid(self, wikidata_id, get_extra_info=False):
-        wikidata_id = self.normalise(wikidata_id, include_prefix=True)
+    def is_valid(self, id_string: str, get_extra_info: bool = False) -> bool | tuple[bool, dict[str, object]]:
+        wikidata_id = self.normalise(id_string, include_prefix=True)
 
         if wikidata_id is None:
             if get_extra_info:
@@ -55,9 +55,10 @@ class WikidataManager(IdentifierManager):
             else:
                 if get_extra_info:
                     info = self.exists(wikidata_id, get_extra_info=True)
+                    assert isinstance(info, tuple)
                     self.storage_manager.set_full_value(wikidata_id, info[1])
                     return (info[0] and self.syntax_ok(wikidata_id)), info[1]
-                validity_check = self.syntax_ok(wikidata_id) and self.exists(wikidata_id)
+                validity_check = self.syntax_ok(wikidata_id) and bool(self.exists(wikidata_id))
                 self.storage_manager.set_value(wikidata_id, validity_check)
                 return validity_check
 
@@ -73,7 +74,7 @@ class WikidataManager(IdentifierManager):
                 self._p if include_prefix else "",
                 wikidata_string.strip(),
             )
-        except:
+        except (AttributeError, TypeError):
             # Any error in processing the Q-ID will return None
             return None
 
@@ -83,10 +84,10 @@ class WikidataManager(IdentifierManager):
             id_string = self._p + id_string
         return True if match("^wikidata:Q[1-9]\\d*$", id_string) else False
 
-    def exists(self, wikidata_id_full, get_extra_info=False, allow_extra_api=None):
+    def exists(self, id_string: str, get_extra_info: bool = False, allow_extra_api: str | None = None) -> bool | tuple[bool, dict[str, object]]:
         valid_bool = True
         if self._use_api_service:
-            wikidata_id = self.normalise(wikidata_id_full)
+            wikidata_id = self.normalise(id_string)
             if wikidata_id is not None:
                 tentative = 3
                 while tentative:
@@ -97,7 +98,7 @@ class WikidataManager(IdentifierManager):
                             r.encoding = "utf-8"
                             json_res = loads(r.text)
                             if get_extra_info:
-                                extra_info_result = {}
+                                extra_info_result: dict[str, object] = {}
                                 try:
                                     result = True if json_res['entities'][f"{wikidata_id}"]['id'] == str(wikidata_id) else False
                                     extra_info_result['valid'] = result

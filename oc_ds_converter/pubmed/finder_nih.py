@@ -53,10 +53,12 @@ class NIHResourceFinder():
 
     def _get_date(self, txt_obj):
         pmid_date = None
-        date = re.search(self._date_regex,
+        date_match = re.search(self._date_regex,
                          txt_obj,
                          re.IGNORECASE,
-                         ).group(1)
+                         )
+        assert date_match is not None
+        date = date_match.group(1)
         re_search = re.search(
             r"(\d{4})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+((3[0-1])|([1-2][0-9])|([0]?[1-9]))",
             date,
@@ -79,7 +81,7 @@ class NIHResourceFinder():
             else:
                 re_search = re.search(r"(\d{4})", date)
                 if re_search is not None:
-                    src = re.search(r"(\d{4})", date).group(0)
+                    src = re_search.group(0)
                     datetime_object = datetime.strptime(src, "%Y")
                     pmid_date = datetime.strftime(datetime_object, "%Y")
         return pmid_date
@@ -88,6 +90,7 @@ class NIHResourceFinder():
     def _call_api(self, pmid_full):
         if self._use_api_service:
             pmid = self._pm.normalise(pmid_full)
+            assert pmid is not None
             r = get(
                 self._api + quote(pmid) + "/?format=pubmed",
                 headers=self._headers,

@@ -2,8 +2,9 @@
 #
 # SPDX-License-Identifier: ISC
 
+import os
 import unittest
-from scripts_analysis.jalc_languages_metadata.jalc_languages_metadata_count import *
+from scripts_analysis.jalc_languages_metadata.jalc_languages_metadata_count import CountMetadataLang
 import csv
 from os.path import join
 import shutil

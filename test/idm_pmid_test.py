@@ -69,10 +69,13 @@ class pmidIdentifierManagerTest(unittest.TestCase):
         with self.subTest(msg="get_extra_info=True, allow_extra_api=None"):
             pmid_manager = PMIDManager()
             output = pmid_manager.exists('pmid:8384044', get_extra_info=True, allow_extra_api=None)
+            assert isinstance(output, tuple)
             expected_output = (True, {'valid': True, 'title': 'Brevetoxin depresses synaptic transmission in guinea pig hippocampal slices.', 'author': ['Adler, M', 'Sheridan, R E', 'Apland, J P'], 'pub_date': '1993', 'venue': 'Brain research bulletin [issn:0361-9230]', 'volume': '31', 'issue': '1-2', 'page': '201-7', 'type': ['journal article'], 'publisher': [], 'editor': [], 'doi': '10.1016/0361-9230(93)90026-8', 'id': 'pmid:8384044'})
             self.assertEqual(expected_output[0], output[0])
             self.assertCountEqual({k:v for k,v in expected_output[1].items() if k!= "author"}, {k:v for k,v in output[1].items() if k!= "author"})
-            self.assertCountEqual(expected_output[1]["author"], output[1]["author"])
+            output_authors = output[1]["author"]
+            assert isinstance(output_authors, list)
+            self.assertCountEqual(expected_output[1]["author"], output_authors)
 
         with self.subTest(msg="get_extra_info=False, allow_extra_api=None"):
             pmid_manager = PMIDManager()
@@ -132,7 +135,9 @@ class pmidIdentifierManagerTest(unittest.TestCase):
         self.assertTrue(am_file.normalise(self.valid_pmid_1, include_prefix=True) in self.data)
         self.assertTrue(am_file.normalise(self.invalid_pmid_2, include_prefix=True) in self.data)
         self.assertFalse(am_file.is_valid(self.invalid_pmid_2))  # is stored as invalid
-        self.assertTrue(am_file.is_valid(am_file.normalise(self.invalid_pmid_3, include_prefix=True)))  # not stored as invalid, has correct syntax
+        norm_id = am_file.normalise(self.invalid_pmid_3, include_prefix=True)
+        assert norm_id is not None
+        self.assertTrue(am_file.is_valid(norm_id))  # not stored as invalid, has correct syntax
 
     def test_pmid_memory_file_api(self):
         # Uses support file (without updating it)
@@ -178,13 +183,16 @@ class pmidIdentifierManagerTest(unittest.TestCase):
         sql_file = PMIDManager(testing=True, use_api_service=True)
         for pmid in to_insert:
             norm_id = sql_file.normalise(pmid, include_prefix=True)
+            assert norm_id is not None
             is_valid = sql_file.is_valid(norm_id)
+            assert isinstance(is_valid, bool)
             sql_file.storage_manager.set_value(norm_id, is_valid)
 
         sql_no_api = PMIDManager(testing=True, use_api_service=False)
         # Copy values from the first manager to the second for testing
         for pmid in to_insert:
             norm_id = sql_no_api.normalise(pmid, include_prefix=True)
+            assert norm_id is not None
             value = sql_file.storage_manager.get_value(norm_id)
             if value is not None:
                 sql_no_api.storage_manager.set_value(norm_id, value)
@@ -193,7 +201,9 @@ class pmidIdentifierManagerTest(unittest.TestCase):
         self.assertTrue(all(sql_no_api.normalise(x, include_prefix=True) in all_db_keys for x in to_insert))
         self.assertTrue(sql_no_api.is_valid(self.valid_pmid_1))  # is stored as valid
         self.assertFalse(sql_no_api.is_valid(self.invalid_pmid_1))  # is stored as invalid
-        self.assertTrue(sql_no_api.is_valid(sql_no_api.normalise(self.invalid_pmid_2, include_prefix=True)))  # not stored, has correct syntax
+        norm_id = sql_no_api.normalise(self.invalid_pmid_2, include_prefix=True)
+        assert norm_id is not None
+        self.assertTrue(sql_no_api.is_valid(norm_id))  # not stored, has correct syntax
         sql_no_api.storage_manager.delete_storage()
 
     def test_pmid_sqlite_nofile_noapi(self):

@@ -24,9 +24,9 @@ class WikipediaManager(IdentifierManager):
         self._p = "wikipedia:"
         self._data = data
 
-    def is_valid(self, wikipedia_id, get_extra_info=False):
+    def is_valid(self, id_string: str, get_extra_info: bool = False) -> bool | tuple[bool, dict[str, object]]:
 
-        wikipedia_id = self.normalise(wikipedia_id, include_prefix=True)
+        wikipedia_id = self.normalise(id_string, include_prefix=True)
 
         if wikipedia_id is None:
             return False
@@ -34,6 +34,7 @@ class WikipediaManager(IdentifierManager):
             if wikipedia_id not in self._data or self._data[wikipedia_id] is None:
                 if get_extra_info:
                     info = self.exists(wikipedia_id, get_extra_info=True)
+                    assert isinstance(info, tuple)
                     self._data[wikipedia_id] = info[1]
                     return (info[0] and self.syntax_ok(wikipedia_id)), info[1]
                 self._data[wikipedia_id] = dict()
@@ -55,7 +56,7 @@ class WikipediaManager(IdentifierManager):
                 self._p if include_prefix else "",
                 wikipedia_string.strip(),
             )
-        except:
+        except (AttributeError, TypeError):
             # Any error in processing the MediaWiki pageID will return None
             return None
 
@@ -65,10 +66,10 @@ class WikipediaManager(IdentifierManager):
             id_string = self._p + id_string
         return True if match("^wikipedia:[1-9][0-9]*$", id_string) else False
 
-    def exists(self, wikipedia_id_full, get_extra_info=False, allow_extra_api=None):
+    def exists(self, id_string: str, get_extra_info: bool = False, allow_extra_api: str | None = None) -> bool | tuple[bool, dict[str, object]]:
         valid_bool = True
         if self._use_api_service:
-            wikipedia_id = self.normalise(wikipedia_id_full)
+            wikipedia_id = self.normalise(id_string)
             if wikipedia_id is not None:
                 tentative = 3
                 while tentative:
@@ -86,7 +87,7 @@ class WikipediaManager(IdentifierManager):
                             r.encoding = "utf-8"
                             json_res = loads(r.text)
                             if get_extra_info:
-                                extra_info_result = {}
+                                extra_info_result: dict[str, object] = {}
                                 try:
                                     result = True if 'title' in json_res['query']['pages'][wikipedia_id].keys() else False
                                     extra_info_result["valid"] = result

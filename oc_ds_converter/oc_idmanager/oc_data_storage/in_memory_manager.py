@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 import json
 import os
 from pathlib import Path
@@ -45,7 +46,7 @@ class InMemoryStorageManager(StorageManager):
             json.dump(self.id_value_dict, file)
             file.close()
 
-    def set_full_value(self, id: str, value: dict[str, str | bool | object]) -> None:
+    def set_full_value(self, id: str, value: Mapping[str, object]) -> None:
         """
         It allows to set the counter value of provenance entities.
 

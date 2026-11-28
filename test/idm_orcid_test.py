@@ -61,8 +61,12 @@ class orcidIdentifierManagerTest(unittest.TestCase):
         om_file = ORCIDManager(testing=True, use_api_service=False)
         self.assertTrue(om_file.normalise(self.valid_orcid_1, include_prefix=True) in self.data)
         self.assertTrue(om_file.normalise(self.valid_orcid_2, include_prefix=True) in self.data)
-        self.assertTrue(om_file.is_valid(om_file.normalise(self.valid_orcid_1, include_prefix=True)))
-        self.assertTrue(om_file.is_valid(om_file.normalise(self.valid_orcid_2, include_prefix=True)))
+        norm_id = om_file.normalise(self.valid_orcid_1, include_prefix=True)
+        assert norm_id is not None
+        self.assertTrue(om_file.is_valid(norm_id))
+        norm_id = om_file.normalise(self.valid_orcid_2, include_prefix=True)
+        assert norm_id is not None
+        self.assertTrue(om_file.is_valid(norm_id))
 
         om_nofile_noapi = ORCIDManager(use_api_service=False)
         self.assertTrue(om_nofile_noapi.is_valid(self.valid_orcid_1))
@@ -72,6 +76,7 @@ class orcidIdentifierManagerTest(unittest.TestCase):
         with self.subTest(msg="get_extra_info=True, allow_extra_api=None"):
             orcid_manager = ORCIDManager()
             output = orcid_manager.exists(self.valid_orcid_2, get_extra_info=True, allow_extra_api=None)
+            assert isinstance(output, tuple)
             self.assertTrue(output[0])  # Check if exists
             info = output[1]
             self.assertEqual(info['id'], '0000-0001-5506-523X')
@@ -82,11 +87,17 @@ class orcidIdentifierManagerTest(unittest.TestCase):
             self.assertEqual(info['external_identifiers'], {})
             self.assertEqual(info['submission_date'], '2012-10-31')
             # Check if update_date is a valid date string and not earlier than submission_date
-            self.assertTrue(re.match(r'\d{4}-\d{2}-\d{2}', info['update_date']))
-            self.assertGreaterEqual(info['update_date'], info['submission_date'])
+            update_date = info['update_date']
+            submission_date = info['submission_date']
+            assert isinstance(update_date, str)
+            assert isinstance(submission_date, str)
+            self.assertTrue(re.match(r'\d{4}-\d{2}-\d{2}', update_date))
+            self.assertGreaterEqual(update_date, submission_date)
         with self.subTest(msg="get_extra_info=False, allow_extra_api=None"):
             orcid_manager = ORCIDManager()
-            output = orcid_manager.exists(orcid_manager.normalise(self.valid_orcid_1), get_extra_info=False, allow_extra_api=None)
+            normalised_orcid = orcid_manager.normalise(self.valid_orcid_1)
+            assert normalised_orcid is not None
+            output = orcid_manager.exists(normalised_orcid, get_extra_info=False, allow_extra_api=None)
             expected_output = True
             self.assertEqual(output, expected_output)
         with self.subTest(msg="get_extra_info=False, allow_extra_api='None'"):
@@ -119,7 +130,9 @@ class orcidIdentifierManagerTest(unittest.TestCase):
         self.assertTrue(am_file.normalise(self.valid_orcid_1, include_prefix=True) in self.data)
         self.assertTrue(am_file.normalise(self.invalid_orcid_2, include_prefix=True) in self.data)
         self.assertFalse(am_file.is_valid(self.invalid_orcid_2)) # is stored in support file as invalid
-        self.assertTrue(am_file.is_valid(am_file.normalise(self.invalid_orcid_5, include_prefix=True))) # is not stored in support file as invalid, does not exist but has correct syntax
+        norm_id = am_file.normalise(self.invalid_orcid_5, include_prefix=True)
+        assert norm_id is not None
+        self.assertTrue(am_file.is_valid(norm_id)) # is not stored in support file as invalid, does not exist but has correct syntax
 
     def test_orcid_memory_file_api(self):
         # Uses support file (without updating it)
@@ -165,13 +178,16 @@ class orcidIdentifierManagerTest(unittest.TestCase):
         sql_file = ORCIDManager(testing=True, use_api_service=True)
         for id in to_insert:
             norm_id = sql_file.normalise(id, include_prefix=True)
+            assert norm_id is not None
             is_valid = sql_file.is_valid(norm_id)
+            assert isinstance(is_valid, bool)
             sql_file.storage_manager.set_value(norm_id, is_valid)
 
         sql_no_api = ORCIDManager(testing=True, use_api_service=False)
         # Copy values from the first manager to the second for testing
         for id in to_insert:
             norm_id = sql_no_api.normalise(id, include_prefix=True)
+            assert norm_id is not None
             value = sql_file.storage_manager.get_value(norm_id)
             if value is not None:
                 sql_no_api.storage_manager.set_value(norm_id, value)
@@ -180,7 +196,9 @@ class orcidIdentifierManagerTest(unittest.TestCase):
         self.assertTrue(all(sql_no_api.normalise(x, include_prefix=True) in all_db_keys for x in to_insert))
         self.assertTrue(sql_no_api.is_valid(self.valid_orcid_1))  # is stored as valid
         self.assertFalse(sql_no_api.is_valid(self.invalid_orcid_1))  # is stored as invalid
-        self.assertTrue(sql_no_api.is_valid(sql_no_api.normalise(self.invalid_orcid_5, include_prefix=True)))  # not stored as invalid, has correct syntax
+        norm_id = sql_no_api.normalise(self.invalid_orcid_5, include_prefix=True)
+        assert norm_id is not None
+        self.assertTrue(sql_no_api.is_valid(norm_id))  # not stored as invalid, has correct syntax
         sql_no_api.storage_manager.delete_storage()
 
     def test_orcid_sqlite_nofile_noapi(self):
@@ -225,13 +243,16 @@ class orcidIdentifierManagerTest(unittest.TestCase):
         sql_file = ORCIDManager(testing=True, use_api_service=True)
         for id in to_insert:
             norm_id = sql_file.normalise(id, include_prefix=True)
+            assert norm_id is not None
             is_valid = sql_file.is_valid(norm_id)
+            assert isinstance(is_valid, bool)
             sql_file.storage_manager.set_value(norm_id,is_valid)
 
         sql_no_api = ORCIDManager(testing=True, use_api_service=False)
         # Copy values from the first manager to the second for testing
         for id in to_insert:
             norm_id = sql_no_api.normalise(id, include_prefix=True)
+            assert norm_id is not None
             value = sql_file.storage_manager.get_value(norm_id)
             if value is not None:
                 sql_no_api.storage_manager.set_value(norm_id, value)
@@ -241,7 +262,9 @@ class orcidIdentifierManagerTest(unittest.TestCase):
 
         self.assertTrue(sql_no_api.is_valid(self.valid_orcid_1)) # is stored in support file as valid
         self.assertFalse(sql_no_api.is_valid(self.invalid_orcid_1)) # is stored in support file as invalid
-        self.assertTrue(sql_no_api.is_valid(sql_no_api.normalise(self.invalid_orcid_5, include_prefix=True))) # is not stored in support file as invalid, does not exist but has correct syntax
+        norm_id = sql_no_api.normalise(self.invalid_orcid_5, include_prefix=True)
+        assert norm_id is not None
+        self.assertTrue(sql_no_api.is_valid(norm_id)) # is not stored in support file as invalid, does not exist but has correct syntax
         sql_no_api.storage_manager.delete_storage()
 
     def test_orcid_redis_nofile_noapi(self):

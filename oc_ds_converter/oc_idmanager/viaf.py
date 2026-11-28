@@ -17,9 +17,7 @@ from requests.exceptions import ConnectionError
 
 from oc_ds_converter.oc_idmanager.oc_data_storage.redis_manager import RedisStorageManager
 from oc_ds_converter.oc_idmanager.oc_data_storage.storage_manager import StorageManager
-from oc_ds_converter.oc_idmanager.oc_data_storage.in_memory_manager import InMemoryStorageManager
 
-from typing import Type, Optional
 
 
 class ViafManager(IdentifierManager):
@@ -34,7 +32,7 @@ class ViafManager(IdentifierManager):
         else:
             self.storage_manager = storage_manager
 
-        self._api = f"http://viaf.org/viaf/"
+        self._api = "http://viaf.org/viaf/"
         self._headers = {
             "Accept": "application/json"
         }
@@ -49,8 +47,8 @@ class ViafManager(IdentifierManager):
         else:
             return None
 
-    def is_valid(self, viaf_id, get_extra_info=False):
-        viaf = self.normalise(viaf_id, include_prefix=True)
+    def is_valid(self, id_string: str, get_extra_info: bool = False) -> bool | tuple[bool, dict[str, object]]:
+        viaf = self.normalise(id_string, include_prefix=True)
         if not viaf:
             return False
         else:
@@ -60,9 +58,10 @@ class ViafManager(IdentifierManager):
             else:
                 if get_extra_info:
                     info = self.exists(viaf, get_extra_info=True)
+                    assert isinstance(info, tuple)
                     self.storage_manager.set_full_value(viaf, info[1])
                     return (info[0] and self.syntax_ok(viaf)), info[1]
-                validity_check = self.syntax_ok(viaf) and self.exists(viaf) 
+                validity_check = self.syntax_ok(viaf) and bool(self.exists(viaf))
                 self.storage_manager.set_value(viaf, validity_check)
 
                 return validity_check
@@ -79,7 +78,7 @@ class ViafManager(IdentifierManager):
                 self._p if include_prefix else "",
                 viaf_string.strip(),
             )
-        except:
+        except (AttributeError, TypeError):
             # Any error in processing the VIAF will return None
             return None
 
@@ -89,12 +88,12 @@ class ViafManager(IdentifierManager):
             id_string = self._p + id_string
         return True if match(r"^viaf:[1-9]\d{1,21}$", id_string) else False
 
-    def exists(self, viaf_id_full, get_extra_info=False, allow_extra_api=None):
+    def exists(self, id_string: str, get_extra_info: bool = False, allow_extra_api: str | None = None) -> bool | tuple[bool, dict[str, object]]:
         valid_bool = True
-        viaf_id = viaf_id_full
-        extra_info_result = {"id": viaf_id}
+        viaf_id = id_string
+        extra_info_result: dict[str, object] = {"id": viaf_id}
         if self._use_api_service:
-            viaf_id = self.normalise(viaf_id_full)
+            viaf_id = self.normalise(id_string)
             extra_info_result = {"id": viaf_id}
             if viaf_id is not None:
                 tentative = 3

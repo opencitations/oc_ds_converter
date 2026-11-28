@@ -3,14 +3,13 @@
 #
 # SPDX-License-Identifier: ISC
 
-import glob
 import gzip
 import json
 import os
 import os.path
 import tarfile
-from os import listdir, makedirs
-from os.path import exists, join, split
+from os import makedirs
+from os.path import exists, join
 
 from oc_ds_converter.preprocessing.base import Preprocessing
 
@@ -145,7 +144,7 @@ class DatacitePreProcessing(Preprocessing):
 
 
 
-    def splitted_to_file(self, cur_n, target_n, out_dir, data, headers=None):
+    def splitted_to_file(self, cur_n, target_n, out_dir, data, headers=None) -> list:
         makedirs(out_dir, exist_ok=True)
         dict_to_json = dict()
         #check if the interval is reached

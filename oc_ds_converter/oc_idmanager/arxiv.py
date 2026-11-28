@@ -11,7 +11,6 @@ from time import sleep
 from urllib.parse import quote, unquote
 
 import xmltodict
-from oc_ds_converter.oc_idmanager import *
 from oc_ds_converter.oc_idmanager.base import IdentifierManager
 from requests import ReadTimeout, get
 from requests.exceptions import ConnectionError
@@ -47,7 +46,7 @@ class ArXivManager(IdentifierManager):
         else:
             return None
 
-    def is_valid(self, id_string, get_extra_info=False):
+    def is_valid(self, id_string: str, get_extra_info: bool = False) -> bool | tuple[bool, dict[str, object]]:
         """Check if an arxiv is valid.
 
         Args:
@@ -70,9 +69,10 @@ class ArXivManager(IdentifierManager):
             else:
                 if get_extra_info:
                     info = self.exists(arxiv, get_extra_info=True)
+                    assert isinstance(info, tuple)
                     self.storage_manager.set_full_value(arxiv,info[1])
                     return (info[0] and self.syntax_ok(arxiv)), info[1]
-                validity_check = self.syntax_ok(arxiv) and self.exists(arxiv) 
+                validity_check = self.syntax_ok(arxiv) and bool(self.exists(arxiv))
                 self.storage_manager.set_value(arxiv, validity_check)
 
                 return validity_check
@@ -108,18 +108,18 @@ class ArXivManager(IdentifierManager):
 
             # First parameter is the replacement, second parameter is your input string
 
-            try:
-                id_string = unquote(id_string)
-                arxiv_string = search(r"(\d{4}.\d{4,5}|[a-z\-]+(\.[A-Z]{2})?\/\d{7})(v\d+)", id_string).group(0)
+            id_string = unquote(id_string)
+            arxiv_match = search(r"(\d{4}.\d{4,5}|[a-z\-]+(\.[A-Z]{2})?\/\d{7})(v\d+)", id_string)
+            if arxiv_match is not None:
+                arxiv_string = arxiv_match.group(0)
 
                 return "%s%s" % (self._p if include_prefix else "", arxiv_string)
-            except:
-                try:
-                    id_string = unquote(id_string)
-                    arxiv_string = search(r"(\d{4}.\d{4,5}|[a-z\-]+(\.[A-Z]{2})?\/\d{7})(v\d+)?", id_string).group(0)
-                    return "%s%s" % (self._p if include_prefix else "", arxiv_string+"v1")
-                except:
-                    return None
+            id_string = unquote(id_string)
+            arxiv_match = search(r"(\d{4}.\d{4,5}|[a-z\-]+(\.[A-Z]{2})?\/\d{7})(v\d+)?", id_string)
+            if arxiv_match is not None:
+                arxiv_string = arxiv_match.group(0)
+                return "%s%s" % (self._p if include_prefix else "", arxiv_string+"v1")
+            return None
 
         else:
             return None
@@ -130,20 +130,20 @@ class ArXivManager(IdentifierManager):
         return True if match(r"arxiv:(\d{4}.\d{4,5}|[a-z\-]+(\.[A-Z]{2})?\/\d{7})(v\d+)?$", id_string) else False
 
 
-    def exists(self, arxiv_full, get_extra_info=False, allow_extra_api=None):
+    def exists(self, id_string: str, get_extra_info: bool = False, allow_extra_api: str | None = None) -> bool | tuple[bool, dict[str, object]]:
         """
         Returns True if the id exists, False otherwise. Not all child class check id existence because of API policies
         Args:
-            arxiv_full (str): the arxiv string for the api request
+            id_string (str): the arxiv string for the api request
         Returns:
             bool: True if the arxiv exists (is registered), False otherwise.
         """
         valid_bool = True
         if self._use_api_service:
-            arxiv_full_norm = self.normalise(arxiv_full, include_prefix=False)
+            arxiv_full_norm = self.normalise(id_string, include_prefix=False)
             if arxiv_full_norm:
                 version = ""
-                arxiv_string_match = search("(v\d+)$", arxiv_full_norm)
+                arxiv_string_match = search(r"(v\d+)$", arxiv_full_norm)
                 if arxiv_string_match:
                     version = arxiv_string_match[1]
 
@@ -173,10 +173,11 @@ class ArXivManager(IdentifierManager):
                                 xml_re = r.text
                                 obj = xmltodict.parse(f'{xml_re}')
                                 feed = obj.get("feed")
+                                assert feed is not None
                                 results = feed.get("opensearch:totalResults")
                                 try:
                                     results_n = int(results)
-                                except:
+                                except (TypeError, ValueError):
                                     results_n = 0
 
                                 if results_n >0:
@@ -212,7 +213,7 @@ class ArXivManager(IdentifierManager):
         return valid_bool
 
 
-    def extra_info(self, api_response, choose_api=None, info_dict:dict={}):
+    def extra_info(self, api_response, choose_api=None, info_dict={}):
         result = {}
         result["valid"] = True
         # to be implemented

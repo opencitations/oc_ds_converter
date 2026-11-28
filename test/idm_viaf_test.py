@@ -6,18 +6,11 @@
 
 from oc_ds_converter.oc_idmanager.viaf import ViafManager
 import json
-import sqlite3
 import os.path
 import unittest
 from os import makedirs
 from os.path import exists, join
 
-import xmltodict
-from oc_ds_converter.oc_idmanager import *
-from oc_ds_converter.oc_idmanager.base import IdentifierManager
-from requests import ReadTimeout, get
-from requests.exceptions import ConnectionError
-from oc_ds_converter.oc_idmanager.oc_data_storage.storage_manager import StorageManager
 from oc_ds_converter.oc_idmanager.oc_data_storage.in_memory_manager import InMemoryStorageManager
 from oc_ds_converter.oc_idmanager.oc_data_storage.sqlite_manager import SqliteStorageManager
 from oc_ds_converter.oc_idmanager.oc_data_storage.redis_manager import RedisStorageManager
@@ -130,7 +123,9 @@ class viafIdentifierManagerTest(unittest.TestCase):
         self.assertTrue(am_file.normalise(self.valid_viaf_1, include_prefix=True) in self.data)
         self.assertTrue(am_file.normalise(self.invalid_viaf_2, include_prefix=True) in self.data)
         self.assertFalse(am_file.is_valid(self.invalid_viaf_2)) # is stored in support file as invalid
-        self.assertTrue(am_file.is_valid(am_file.normalise(self.invalid_viaf_4, include_prefix=True))) # is not stored in support file as invalid, does not exist but has correct syntax
+        norm_id = am_file.normalise(self.invalid_viaf_4, include_prefix=True)
+        assert norm_id is not None
+        self.assertTrue(am_file.is_valid(norm_id)) # is not stored in support file as invalid, does not exist but has correct syntax
 
     def test_viaf_memory_file_api(self):
         # Uses support file (without updating it)
@@ -179,14 +174,16 @@ class viafIdentifierManagerTest(unittest.TestCase):
         #con = sqlite3.connect(test_sqlite_db)
         #cur = con.cursor()
         to_insert = [self.invalid_viaf_1, self.valid_viaf_1]
-        sql_file = ViafManager(storage_manager=SqliteStorageManager(test_sqlite_db), use_api_service=True)
+        sqlite_manager = SqliteStorageManager(test_sqlite_db)
+        sql_file = ViafManager(storage_manager=sqlite_manager, use_api_service=True)
         for id in to_insert:
             norm_id = sql_file.normalise(id, include_prefix=True)
+            assert norm_id is not None
             is_valid = 1 if sql_file.is_valid(norm_id) else 0
             insert_tup = (norm_id, is_valid)
-            sql_file.storage_manager.cur.execute( f"INSERT OR REPLACE INTO info VALUES (?,?)", insert_tup )
-            sql_file.storage_manager.con.commit()
-        sql_file.storage_manager.con.close()
+            sqlite_manager.cur.execute( "INSERT OR REPLACE INTO info VALUES (?,?)", insert_tup )
+            sqlite_manager.con.commit()
+        sqlite_manager.con.close()
 
         sql_no_api = ViafManager(storage_manager=SqliteStorageManager(test_sqlite_db), use_api_service=False)
         all_db_keys = sql_no_api.storage_manager.get_all_keys()
@@ -194,7 +191,9 @@ class viafIdentifierManagerTest(unittest.TestCase):
         self.assertTrue(all(sql_no_api.normalise(x,include_prefix=True) in all_db_keys for x in to_insert))
         self.assertTrue(sql_no_api.is_valid(self.valid_viaf_1)) # is stored in support file as valid
         self.assertFalse(sql_no_api.is_valid(self.invalid_viaf_1)) # is stored in support file as invalid
-        self.assertTrue(sql_no_api.is_valid(sql_no_api.normalise("10.1109/5.771073FAKE_ID", include_prefix=True))) # is not stored in support file as invalid, does not exist but has correct syntax
+        norm_id = sql_no_api.normalise("10.1109/5.771073FAKE_ID", include_prefix=True)
+        assert norm_id is not None
+        self.assertTrue(sql_no_api.is_valid(norm_id)) # is not stored in support file as invalid, does not exist but has correct syntax
         sql_no_api.storage_manager.delete_storage()
 
     def test_viaf_sqlite_nofile_noapi(self):
@@ -239,7 +238,9 @@ class viafIdentifierManagerTest(unittest.TestCase):
         redis_file = ViafManager(storage_manager=storage_manager, use_api_service=True)
         for id in to_insert:
             norm_id = redis_file.normalise(id, include_prefix=True)
+            assert norm_id is not None
             is_valid = redis_file.is_valid(norm_id)
+            assert isinstance(is_valid, bool)
             # insert_tup = (norm_id, is_valid)
             redis_file.storage_manager.set_value(norm_id, is_valid)
 

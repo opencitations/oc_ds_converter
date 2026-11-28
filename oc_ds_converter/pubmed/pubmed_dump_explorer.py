@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: ISC
 
 import warnings
+from collections.abc import Hashable
 
 import pandas as pd
 from tqdm import tqdm
@@ -16,9 +17,10 @@ duplicated_pmids = list()
 with open(filepath, 'r', encoding='utf8') as f:
     number_of_rows = sum(1 for _ in f) - 1
 pbar = tqdm(total=number_of_rows)
-dtype={'pmid': str, 'doi': str, 'title': str, 'authors': str, 'year': str, 'journal': str, 'references': str}
+dtype: dict[Hashable, type[str]] = {'pmid': str, 'doi': str, 'title': str, 'authors': str, 'year': str, 'journal': str, 'references': str}
 pmid_by_doi = dict()
 count_of_multiple_pmid_by_doi = set()
+item = None
 try:
     with pd.read_csv(filepath, usecols=filter, chunksize=100000, dtype=dtype) as reader:
         for chunk in reader:

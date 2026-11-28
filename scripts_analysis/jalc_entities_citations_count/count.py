@@ -2,7 +2,12 @@
 #
 # SPDX-License-Identifier: ISC
 
-from scripts_analysis.jalc_languages_metadata.jalc_languages_metadata_count import *
+import json
+import zipfile
+
+from tqdm import tqdm
+
+from scripts_analysis.jalc_languages_metadata.jalc_languages_metadata_count import CountMetadataLang
 
 class_for_count = CountMetadataLang()
 all_input_zip = class_for_count.find_zip_subfiles(r"D:\JOCI\JALC_PRE_24")

@@ -145,7 +145,7 @@ class Cleaner:
         new_title = ' '.join(words)
         return new_title
 
-    def __date_parse_hack(self, date:str) -> datetime:
+    def __date_parse_hack(self, date:str) -> str:
         dt = parse(date, default=datetime(2001, 1, 1))
         dt2 = parse(date, default=datetime(2002, 2, 2))
 
@@ -290,7 +290,7 @@ class Cleaner:
         use_api_service = True if valid_dois_cache else False
         validator = 'is_valid' if use_api_service else 'check_digit'
         if schema == 'doi':
-            doi_manager = DOIManager(data=valid_dois_cache, use_api_service=use_api_service)
+            doi_manager = DOIManager(use_api_service=use_api_service)
             valid_id = doi_manager.normalise(value, include_prefix=True) if getattr(doi_manager, validator)(value) else None
         elif schema == 'isbn':
             isbn_manager = ISBNManager()
@@ -362,7 +362,7 @@ class Cleaner:
             row['type'] = 'journal issue' if row['type'] == 'journal volume' else row['type']
     
     @staticmethod
-    def fix_invalid_vi(capturing_groups:re.Match, strategy:str) -> Tuple[str, str, str, str]:
+    def fix_invalid_vi(capturing_groups:re.Match, strategy:str) -> Tuple[str | None, str | None, str | None, str | None]:
         vol_group = 1 if 'vol_iss' in strategy else 2
         iss_group = 1 if 'iss_vol' in strategy else 2
         whatever = None

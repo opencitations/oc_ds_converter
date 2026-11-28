@@ -5,6 +5,7 @@
 
 
 from abc import ABCMeta
+from collections.abc import Collection, Mapping
 
 
 class StorageManager(metaclass=ABCMeta):
@@ -27,7 +28,7 @@ class StorageManager(metaclass=ABCMeta):
     def set_value(self, id: str, value: bool) -> None:
         pass
 
-    def set_full_value(self, id: str, value: dict[str, str | bool | object]) -> None:
+    def set_full_value(self, id: str, value: Mapping[str, object]) -> None:
         pass
 
     def get_value(self, id: str) -> bool | None:
@@ -42,6 +43,6 @@ class StorageManager(metaclass=ABCMeta):
     def store_file(self) -> None:
         pass
 
-    def get_all_keys(self) -> list[str]:
+    def get_all_keys(self) -> Collection[str]:
         return []
 

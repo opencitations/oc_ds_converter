@@ -221,59 +221,6 @@ class DataciteProcessTest(unittest.TestCase):
         if os.path.exists(self.cache):
             os.remove(self.cache)
 
-    def test_any_db_creation_redis_no_testing(self):
-
-        # Pre-clean
-        if os.path.exists(self.output_dir):
-            shutil.rmtree(self.output_dir)
-
-        citations_output_path = self.output_dir + "_citations"
-        if os.path.exists(citations_output_path):
-            shutil.rmtree(citations_output_path)
-
-        # assicura corretto funzionamento di _bad
-        bad_dir = os.path.join(self.output_dir, '_bad')
-        if os.path.exists(bad_dir):
-            shutil.rmtree(bad_dir)
-
-        if os.path.exists(self.db):
-            os.remove(self.db)
-        if os.path.exists(self.cache):
-            os.remove(self.cache)
-
-        try:
-            rsm = RedisStorageManager(testing=False)
-            rsm.set_value("TEST VALUE", False)
-            run_test = True
-        except:
-            run_test = False
-            print("test skipped: 'test_any_db_creation_redis_no_testing': Connect to redis before running the test")
-
-        if run_test:
-            rsm.del_value("TEST VALUE")
-            if not len(rsm.get_all_keys()):
-                preprocess(datacite_json_dir=self.json_dir, publishers_filepath=self.publisher_mapping,
-                           orcid_doi_filepath=self.iod, csv_dir=self.output_dir, redis_storage_manager=True,
-                           storage_path=self.db, cache=self.cache)
-
-                rsm.delete_storage()
-
-            else:
-
-                print("test skipped: 'test_storage_management_no_testing' because redis db 2 is not empty")
-
-        # Post-clean
-        # CLEAN: output, _bad, decompressioni e db
-        if os.path.exists(self.output_dir):
-            shutil.rmtree(self.output_dir)
-        bad_dir = os.path.join(self.output_dir, '_bad')
-        if os.path.exists(bad_dir):
-            shutil.rmtree(bad_dir)
-        if os.path.exists(self.db):
-            os.remove(self.db)
-        if os.path.exists(self.cache):
-            os.remove(self.cache)
-
     def test_cache(self):
         'Nothing should be produced in output, since the cache file reports that all the files in input were completed'
 

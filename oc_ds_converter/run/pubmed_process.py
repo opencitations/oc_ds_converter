@@ -9,6 +9,7 @@ import json
 import os
 import sys
 from argparse import ArgumentParser
+from collections.abc import Hashable
 from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime
 from multiprocessing import get_context
@@ -24,7 +25,7 @@ from oc_ds_converter.pubmed.pubmed_processing import PubmedProcessing
 
 
 _CSV_FILTER = ["pmid", "doi", "title", "authors", "year", "journal", "references", "cited_by"]
-_CSV_DTYPE = {col: str for col in _CSV_FILTER}
+_CSV_DTYPE: dict[Hashable, type[str]] = {col: str for col in _CSV_FILTER}
 
 
 def find_missing_chuncks(list_of_tuples, interval) -> tuple[list, int] | None:
@@ -264,6 +265,7 @@ def preprocess(pubmed_csv_dir: str, publishers_filepath: str | None, orcid_doi_f
     all_files, _ = get_all_files_by_type(pubmed_csv_dir, ".csv")
 
     for csv_file in all_files:
+        assert isinstance(csv_file, str)
         base = os.path.splitext(os.path.basename(csv_file))[0]
 
         if cache:
@@ -279,7 +281,7 @@ def preprocess(pubmed_csv_dir: str, publishers_filepath: str | None, orcid_doi_f
         if n_total_rows == 0:
             continue
 
-        def _dispatch(chunks):
+        def _dispatch(chunks, csv_file: str):
             if max_workers == 1:
                 for s, e in chunks:
                     process_chunk(csv_file, s, e, csv_dir,
@@ -309,7 +311,7 @@ def preprocess(pubmed_csv_dir: str, publishers_filepath: str | None, orcid_doi_f
                 chunks, is_citing = result
                 if not is_citing or not chunks:
                     break
-                _dispatch(chunks)
+                _dispatch(chunks, csv_file)
                 advance_progress(progress, task, advance=sum(e - s + 1 for s, e in chunks))
 
         if os.path.exists(file_cache):

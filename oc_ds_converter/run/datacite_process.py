@@ -19,16 +19,11 @@ import yaml
 from filelock import FileLock
 from tqdm import tqdm
 
-from oc_ds_converter.datasource.orcid_index import (
-    OrcidIndexRedis,
-    load_orcid_index_to_redis,
-)
 
 from oc_ds_converter.datacite.datacite_processing import DataciteProcessing
 from oc_ds_converter.lib.console import advance_progress, console, create_progress
 from oc_ds_converter.lib.csvmanager import CSVManager
 from oc_ds_converter.lib.file_manager import normalize_path
-from oc_ds_converter.lib.jsonmanager import get_all_files_by_type
 from oc_ds_converter.oc_idmanager.oc_data_storage.in_memory_manager import InMemoryStorageManager
 from oc_ds_converter.oc_idmanager.oc_data_storage.redis_manager import RedisStorageManager
 from oc_ds_converter.oc_idmanager.oc_data_storage.sqlite_manager import SqliteStorageManager
@@ -36,7 +31,7 @@ from oc_ds_converter.oc_idmanager.oc_data_storage.sqlite_manager import SqliteSt
 
 
 def preprocess(datacite_json_dir:str, publishers_filepath:str|None, orcid_doi_filepath:str|None,
-        csv_dir:str, wanted_doi_filepath:str=None, cache:str=None, verbose:bool=False, storage_path:str = None,
+        csv_dir:str, wanted_doi_filepath:str|None=None, cache:str|None=None, verbose:bool=False, storage_path:str|None = None,
         testing: bool = True, redis_storage_manager: bool = False, max_workers: int = 1, use_orcid_api: bool = True,
         use_ror_api: bool = True, use_viaf_api: bool = True, use_wikidata_api: bool = True) -> None:
 
@@ -57,7 +52,7 @@ def preprocess(datacite_json_dir:str, publishers_filepath:str|None, orcid_doi_fi
             log = '[INFO: datacite_process] Processing: ' + '; '.join(what)
             print(log)
 
-    orcid_doi_filepath = CSVManager(orcid_doi_filepath)
+    orcid_index = CSVManager(orcid_doi_filepath)
 
     if verbose:
         console.print(f'[cyan]Getting all files from {datacite_json_dir}[/cyan]')
@@ -73,11 +68,11 @@ def preprocess(datacite_json_dir:str, publishers_filepath:str|None, orcid_doi_fi
 
     if not redis_storage_manager or max_workers == 1:
         with create_progress() as progress:
-            task = progress.add_task(f"[green]First iteration (citing entities)", total=len(all_input_json))
+            task = progress.add_task("[green]First iteration (citing entities)", total=len(all_input_json))
             for json_file in all_input_json:
                 chunk = read_json(json_file)
                 if chunk:
-                    was_processed = get_citations_and_metadata(json_file, chunk, preprocessed_citations_dir, csv_dir, orcid_doi_filepath,
+                    was_processed = get_citations_and_metadata(json_file, chunk, preprocessed_citations_dir, csv_dir, orcid_index,
                                        wanted_doi_filepath, publishers_filepath, storage_path,
                                        redis_storage_manager,
                                        testing, cache, is_first_iteration=True, use_orcid_api=use_orcid_api, use_ror_api=use_ror_api,
@@ -87,11 +82,11 @@ def preprocess(datacite_json_dir:str, publishers_filepath:str|None, orcid_doi_fi
                     advance_progress(progress, task, processed=False)
 
         with create_progress() as progress:
-            task = progress.add_task(f"[green]Second iteration (cited entities)", total=len(all_input_json))
+            task = progress.add_task("[green]Second iteration (cited entities)", total=len(all_input_json))
             for json_file in all_input_json:
                 chunk = read_json(json_file)
                 if chunk:
-                    was_processed = get_citations_and_metadata(json_file, chunk, preprocessed_citations_dir, csv_dir, orcid_doi_filepath,
+                    was_processed = get_citations_and_metadata(json_file, chunk, preprocessed_citations_dir, csv_dir, orcid_index,
                                     wanted_doi_filepath, publishers_filepath, storage_path,
                                     redis_storage_manager,
                                     testing, cache, is_first_iteration=False, use_orcid_api=use_orcid_api, use_ror_api=use_ror_api,
@@ -110,7 +105,7 @@ def preprocess(datacite_json_dir:str, publishers_filepath:str|None, orcid_doi_fi
                     future = executor.submit(
                         get_citations_and_metadata,
                         json_file, chunk, preprocessed_citations_dir, csv_dir,
-                        orcid_doi_filepath, wanted_doi_filepath,
+                        orcid_index, wanted_doi_filepath,
                         publishers_filepath, storage_path, redis_storage_manager,
                         testing, cache, True, use_orcid_api, use_ror_api, use_viaf_api, use_wikidata_api)
                     futures_pass1.append(future)
@@ -130,7 +125,7 @@ def preprocess(datacite_json_dir:str, publishers_filepath:str|None, orcid_doi_fi
                     future = executor.submit(
                         get_citations_and_metadata,
                         json_file, chunk, preprocessed_citations_dir, csv_dir,
-                        orcid_doi_filepath, wanted_doi_filepath,
+                        orcid_index, wanted_doi_filepath,
                         publishers_filepath, storage_path, redis_storage_manager,
                         testing, cache, False, use_orcid_api, use_ror_api, use_viaf_api, use_wikidata_api)
                     futures_pass2.append(future)
@@ -163,10 +158,10 @@ def preprocess(datacite_json_dir:str, publishers_filepath:str|None, orcid_doi_fi
 
 def get_citations_and_metadata(json_file:str, chunk: list, preprocessed_citations_dir: str, csv_dir: str,
                                orcid_index: str | CSVManager,
-                               doi_csv: str, publishers_filepath: str, storage_path: str,
+                               doi_csv: str | None, publishers_filepath: str | None, storage_path: str | None,
                                redis_storage_manager: bool,
-                               testing: bool, cache: str, is_first_iteration:bool, use_orcid_api: bool, use_ror_api: bool,
-                               use_viaf_api: bool, use_wikidata_api: bool):
+                               testing: bool, cache: str | None, is_first_iteration:bool, use_orcid_api: bool, use_ror_api: bool,
+                               use_viaf_api: bool, use_wikidata_api: bool) -> bool:
     if redis_storage_manager:
         storage_manager = RedisStorageManager(testing=testing)
     else:
@@ -204,18 +199,18 @@ def get_citations_and_metadata(json_file:str, chunk: list, preprocessed_citation
 
     if cache_dict.get("first_iteration"):
         if is_first_iteration and json_to_save in cache_dict["first_iteration"]:
-            return
+            return False
 
     if cache_dict.get("second_iteration"):
         if not is_first_iteration and json_to_save in cache_dict["second_iteration"]:
-            return
+            return False
 
     if is_first_iteration:
         dc_csv = DataciteProcessing(orcid_index=orcid_index, doi_csv=doi_csv,
                                       publishers_filepath_dc=publishers_filepath,
                                       storage_manager=storage_manager, testing=testing, use_orcid_api=use_orcid_api,
                                     use_ror_api=use_ror_api, use_viaf_api=use_viaf_api, use_wikidata_api=use_wikidata_api)
-    elif not is_first_iteration:
+    else:
         dc_csv = DataciteProcessing(orcid_index=orcid_index, doi_csv=doi_csv,
                                   publishers_filepath_dc=publishers_filepath,
                                   storage_manager=storage_manager, testing=testing, use_orcid_api=use_orcid_api, use_ror_api=use_ror_api,
@@ -366,16 +361,15 @@ def get_citations_and_metadata(json_file:str, chunk: list, preprocessed_citation
 
                     norm_subject_id = dc_csv.doi_m.normalise(subject_id, include_prefix=True)
 
-                    if not dc_csv.doi_m.storage_manager.get_value(norm_subject_id):
+                    if norm_subject_id and not dc_csv.doi_m.storage_manager.get_value(norm_subject_id):
                         dc_csv.tmp_doi_m.storage_manager.set_value(norm_subject_id, True)
 
-                        if norm_subject_id:
-                            #creo la riga per meta
-                            source_tab_data = dc_csv.csv_creator(entity)
-                            if source_tab_data:
-                                processed_source_id = source_tab_data["id"]
-                                if processed_source_id:
-                                    data_subject.append(source_tab_data)
+                        #creo la riga per meta
+                        source_tab_data = dc_csv.csv_creator(entity)
+                        if source_tab_data:
+                            processed_source_id = source_tab_data["id"]
+                            if processed_source_id:
+                                data_subject.append(source_tab_data)
 
             except Exception as e:
                 print("[PROCESS ERROR] during subject processing. Entity preview:")
@@ -463,6 +457,7 @@ def get_citations_and_metadata(json_file:str, chunk: list, preprocessed_citation
                 print(f"Details: {e}")
                 continue
         save_files(data_object, index_citations_to_csv, False)
+    return True
 
 def pathoo(path:str) -> None:
     if not os.path.exists(os.path.dirname(path)):
@@ -476,7 +471,7 @@ def read_json(json_path, preview_chars: int = 100):
         try:
             # try JSONL first
             print(f"JSON/JSONL file: {json_path}")
-            lines = [l.strip() for l in content.splitlines() if l.strip()]
+            lines = [line.strip() for line in content.splitlines() if line.strip()]
             if len(lines) > 0:
                 json.loads(lines[0])  # if first line parses as complete JSON, it's JSONL
                 data = [json.loads(line) for line in lines]

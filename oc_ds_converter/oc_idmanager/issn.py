@@ -40,7 +40,7 @@ class ISSNManager(IdentifierManager):
                 issn_string[:4],
                 issn_string[4:8],
             )
-        except:  # Any error in processing the ISSN will return None
+        except (AttributeError, TypeError):  # Any error in processing the ISSN will return None
             return None
 
     def syntax_ok(self, id_string):
@@ -48,16 +48,16 @@ class ISSNManager(IdentifierManager):
             id_string = self._p+id_string
         return True if match("^issn:[0-9]{4}-[0-9]{3}[0-9X]$", id_string, re.IGNORECASE) else False
 
-    def check_digit(self,issn):
-        if issn.startswith(self._p):
-            spl = issn.find(self._p) + len(self._p)
-            issn = issn[spl:]
-        issn = issn.replace('-', '')
-        if len(issn) != 8:
+    def check_digit(self, id_string):
+        if id_string.startswith(self._p):
+            spl = id_string.find(self._p) + len(self._p)
+            id_string = id_string[spl:]
+        id_string = id_string.replace('-', '')
+        if len(id_string) != 8:
             return False
-        ss = sum([int(digit) * f for digit, f in zip(issn, range(8, 1, -1))])
+        ss = sum([int(digit) * f for digit, f in zip(id_string, range(8, 1, -1))])
         _, mod = divmod(ss, 11)
         checkdigit = 0 if mod == 0 else 11 - mod
         if checkdigit == 10:
             checkdigit = 'X'
-        return '{}'.format(checkdigit) == issn[7]
+        return '{}'.format(checkdigit) == id_string[7]

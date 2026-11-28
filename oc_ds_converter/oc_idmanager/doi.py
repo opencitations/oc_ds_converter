@@ -88,7 +88,7 @@ class DOIManager(IdentifierManager):
 
     def is_valid(
         self, id_string: str, get_extra_info: bool = False
-    ) -> bool | tuple[bool, dict[str, str | bool]]:
+    ) -> bool | tuple[bool, dict[str, object]]:
         doi = self.normalise(id_string, include_prefix=True)
         if doi is None:
             return False
@@ -97,7 +97,8 @@ class DOIManager(IdentifierManager):
             return doi_vaidation_value
         if get_extra_info:
             result = self.exists(doi, get_extra_info=True)
-            valid_bool, extra_info = result  # type: ignore[misc]
+            assert isinstance(result, tuple)
+            valid_bool, extra_info = result
             self.storage_manager.set_full_value(doi, extra_info)
             return valid_bool and self.syntax_ok(doi), extra_info
         validity_check = self.syntax_ok(doi) and bool(self.exists(doi))
@@ -143,7 +144,7 @@ class DOIManager(IdentifierManager):
         id_string: str,
         get_extra_info: bool = False,
         allow_extra_api: str | None = None,
-    ) -> bool | tuple[bool, dict[str, str | bool]]:
+    ) -> bool | tuple[bool, dict[str, object]]:
         valid_bool = True
         doi: str | None = id_string
         if self._use_api_service:
@@ -155,7 +156,7 @@ class DOIManager(IdentifierManager):
                 if json_res and isinstance(json_res, dict):
                     valid_bool = json_res["responseCode"] == 1
                     if get_extra_info:
-                        extra_info: dict[str, str | bool] = {
+                        extra_info: dict[str, object] = {
                             "id": doi,
                             "valid": valid_bool,
                             "ra": "unknown",

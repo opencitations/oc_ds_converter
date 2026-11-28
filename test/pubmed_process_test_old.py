@@ -8,7 +8,10 @@ import shutil
 import unittest
 from os.path import join
 
-from oc_ds_converter.run.pubmed_process import *
+import csv
+import json
+
+from oc_ds_converter.run.pubmed_process import preprocess
 
 
 class PubMedProcess(unittest.TestCase):
@@ -114,13 +117,13 @@ class PubMedProcess(unittest.TestCase):
         }
 
         elements_in_output = list()
-        for l in output.values():
-            for e in l:
+        for rows in output.values():
+            for e in rows:
                 elements_in_output.append(e)
 
         elements_expected = list()
-        for l in expected_output.values():
-            for e in l:
+        for rows in expected_output.values():
+            for e in rows:
                 elements_expected.append(e)
 
         self.assertCountEqual(elements_in_output, elements_expected)
@@ -168,7 +171,7 @@ class PubMedProcess(unittest.TestCase):
                 ent_list = list(csv.DictReader(f))
                 for e in ent_list:
                     if e.get("id"):
-                        doi = [x for x in e.get("id").split(" ") if x.startswith("doi")]
+                        doi = [x for x in e["id"].split(" ") if x.startswith("doi")]
                         if doi:
                             for d in doi:
                                 pref = d.split('/')[0]
@@ -221,8 +224,8 @@ class PubMedProcess(unittest.TestCase):
                 ent_list = list(csv.DictReader(f))
                 for e in ent_list:
                     if e.get("venue"):
-                        if "[" in e.get("venue") and "]" in e.get("venue"):
-                            split_venue_ids = e.get("venue").split("[")
+                        if "[" in e["venue"] and "]" in e["venue"]:
+                            split_venue_ids = e["venue"].split("[")
                             keep_ids=split_venue_ids[1]
                             keep_ids = keep_ids.split("]")[0]
                             split_issn = keep_ids.split(" ")
@@ -253,10 +256,10 @@ class PubMedProcess(unittest.TestCase):
             with open(os.path.join(self.output_dir, file), 'r', encoding='utf-8') as f:
                 ent_list = list(csv.DictReader(f))
                 for e in ent_list:
-                    if "pmid:1" in e.get("id").split(" ") and "doi:10.1016/0006-2944(75)90147-7" in e.get("id").split(" "):
+                    if "pmid:1" in e["id"].split(" ") and "doi:10.1016/0006-2944(75)90147-7" in e["id"].split(" "):
                         self.assertEqual(e.get("venue"), "Made Up Title 1 [issn:0001-000X]")
                         self.assertEqual(e.get("publisher"), "Made Up Publisher")
-                    if "pmid:324" in e.get("id").split(" ") and "doi:10.1016/0019-2791(75)90174-3" in e.get("id").split(" "):
+                    if "pmid:324" in e["id"].split(" ") and "doi:10.1016/0019-2791(75)90174-3" in e["id"].split(" "):
                         self.assertEqual(e.get("venue"), "Made Up Title 2 [issn:0000-0000]")
                         self.assertEqual(e.get("publisher"), "Made Up Publisher")
 
@@ -274,7 +277,7 @@ class PubMedProcess(unittest.TestCase):
                 ent_list = list(csv.DictReader(f))
                 for e in ent_list:
                     if e.get("id") == "pmid:2 doi:10.1016/0006-291x(75)90482-9":
-                        self.assertIn("Sarma, R H [orcid:0000-0000-0000-0000]", e.get("author"))
+                        self.assertIn("Sarma, R H [orcid:0000-0000-0000-0000]", e["author"])
         shutil.rmtree(self.output_dir)
 
     def test_preprocess_id_orcid_map_with_homonyms(self):

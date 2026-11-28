@@ -34,8 +34,8 @@ class OpenAlexManager(IdentifierManager):
                           "(http://opencitations.net; mailto:contact@opencitations.net)"
         }
 
-    def is_valid(self, oal_id, get_extra_info=False):
-        oal_id = self.normalise(oal_id, include_prefix=True)
+    def is_valid(self, id_string: str, get_extra_info: bool = False) -> bool | tuple[bool, dict[str, object]]:
+        oal_id = self.normalise(id_string, include_prefix=True)
 
         if oal_id is None:
             return False
@@ -46,9 +46,10 @@ class OpenAlexManager(IdentifierManager):
             else:
                 if get_extra_info:
                     info = self.exists(oal_id, get_extra_info=True)
+                    assert isinstance(info, tuple)
                     self.storage_manager.set_full_value(oal_id,info[1])
                     return (info[0] and self.syntax_ok(oal_id)), info[1]
-                validity_check = self.syntax_ok(oal_id) and self.exists(oal_id) 
+                validity_check = self.syntax_ok(oal_id) and bool(self.exists(oal_id))
                 self.storage_manager.set_value(oal_id, validity_check)
 
                 return validity_check
@@ -72,7 +73,7 @@ class OpenAlexManager(IdentifierManager):
                 self._p if include_prefix else "",
                 oal_string.strip(),
             )
-        except:
+        except (AttributeError, TypeError):
             # Any error in processing the OpenAlex ID will return None
             return None
 
@@ -82,13 +83,13 @@ class OpenAlexManager(IdentifierManager):
             id_string = self._p + id_string
         return True if match("^openalex:[WS][1-9]\\d*$", id_string) else False
 
-    def exists(self, openalex_id_full, get_extra_info=False, allow_extra_api=None):
+    def exists(self, id_string: str, get_extra_info: bool = False, allow_extra_api: str | None = None) -> bool | tuple[bool, dict[str, object]]:
         valid_bool = True
-        openalex_id_full = self._p + openalex_id_full if not openalex_id_full.startswith(self._p) else openalex_id_full
+        openalex_id_full = self._p + id_string if not id_string.startswith(self._p) else id_string
         if self._use_api_service:
             oal_id = self.normalise(openalex_id_full) # returns None or unprefixed ID (include_prefix is set to False)
             pref_oalid = self._p + oal_id if oal_id else None
-            if pref_oalid is not None:
+            if oal_id:
                 tentative = 3
                 while tentative:
                     tentative -= 1
@@ -98,7 +99,7 @@ class OpenAlexManager(IdentifierManager):
                             r.encoding = "utf-8"
                             json_res = loads(r.text)
                             if get_extra_info:
-                                extra_info_result = {'id': pref_oalid}
+                                extra_info_result: dict[str, object] = {'id': pref_oalid}
                                 try:
                                     result = True if json_res['id'] == (self._url_id_pref + oal_id) else False
                                     extra_info_result['valid'] = result

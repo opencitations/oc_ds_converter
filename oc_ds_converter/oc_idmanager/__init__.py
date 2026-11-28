@@ -19,3 +19,20 @@ from oc_ds_converter.oc_idmanager.wikipedia import WikipediaManager
 from oc_ds_converter.oc_idmanager.openalex import OpenAlexManager
 from oc_ds_converter.oc_idmanager.crossref import CrossrefManager
 
+
+__all__ = [
+    "IdentifierManager",
+    "DOIManager",
+    "ISBNManager",
+    "ISSNManager",
+    "ORCIDManager",
+    "PMCIDManager",
+    "PMIDManager",
+    "RORManager",
+    "URLManager",
+    "ViafManager",
+    "WikidataManager",
+    "WikipediaManager",
+    "OpenAlexManager",
+    "CrossrefManager",
+]

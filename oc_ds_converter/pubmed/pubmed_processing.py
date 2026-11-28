@@ -94,7 +94,7 @@ class PubmedProcessing(RaProcessor):
         with open(path, "w", encoding="utf-8") as fd:
             json.dump(pref_pub_dict, fd, ensure_ascii=False, indent=4)
 
-    def csv_creator(self, item: dict) -> dict:
+    def csv_creator(self, item: dict) -> dict | None:
         row = dict()
         doi = ""
         pmid = self.pmid_m.normalise(str(item['pmid']))
@@ -114,8 +114,9 @@ class PubmedProcessing(RaProcessor):
             ids_list = list()
             ids_list.append(str('pmid:' + pmid))
             if attributes.get('doi'):
-                doi = DOIManager().normalise(attributes.get('doi'), include_prefix=False)
-                if doi:
+                normalised_doi = DOIManager().normalise(attributes['doi'], include_prefix=False)
+                if normalised_doi:
+                    doi = normalised_doi
                     doi_w_pref = "doi:"+doi
                     if self.BR_redis.exists_as_set(doi_w_pref):
                         ids_list.append(doi_w_pref)
@@ -130,7 +131,7 @@ class PubmedProcessing(RaProcessor):
             # row['title']
             pub_title = ""
             if attributes.get("title"):
-                p_title = attributes.get("title")
+                p_title = attributes["title"]
                 soup = BeautifulSoup(p_title, 'html.parser')
                 title_soup = soup.get_text().replace('\n', '')
                 title_soup_space_replaced = ' '.join(title_soup.split())
@@ -233,7 +234,7 @@ class PubmedProcessing(RaProcessor):
          the output is an empty string.
          '''
 
-        short_n = item.get('journal') if item.get('journal') else ""
+        short_n = item['journal'] if item.get('journal') else ""
         venids_list = []
         cont_title = short_n
         if short_n:
@@ -251,7 +252,7 @@ class PubmedProcessing(RaProcessor):
                     self.issn_data_to_cache_poci(self.jour_dict, self.journals_filepath)
 
             if short_n in self.jour_dict.keys():
-                jt_data = self.jour_dict.get(short_n)
+                jt_data = self.jour_dict[short_n]
                 if jt_data.get("issn"):
                     venids_list = [x for x in jt_data.get("issn") if x.startswith("issn:")]
                     venids_list_integration = ["issn:"+x for x in jt_data.get("issn") if not x.startswith("issn:")]
@@ -263,7 +264,7 @@ class PubmedProcessing(RaProcessor):
         cont_title = cont_title.replace('\n', '')
         ven_soup = BeautifulSoup(cont_title, 'html.parser')
         ventit = html.unescape(ven_soup.get_text())
-        ambiguous_brackets = re.search('\[\s*((?:[^\s]+:[^\s]+)?(?:\s+[^\s]+:[^\s]+)*)\s*\]', ventit)
+        ambiguous_brackets = re.search(r'\[\s*((?:[^\s]+:[^\s]+)?(?:\s+[^\s]+:[^\s]+)*)\s*\]', ventit)
         if ambiguous_brackets:
             match = ambiguous_brackets.group(1)
             open_bracket = ventit.find(match) - 1
@@ -390,6 +391,7 @@ class PubmedProcessing(RaProcessor):
             if orcid:
                 orcid_manager = ORCIDManager(use_api_service=False)
                 orcid = orcid_manager.normalise(orcid, include_prefix=False)
+                assert orcid is not None
                 orcid = orcid if orcid_manager.check_digit(orcid) else None
 
             elif dict_orcid and f_name:
@@ -461,6 +463,7 @@ class PubmedProcessing(RaProcessor):
                         matches = (surname_match and (name_match_all or name_match_init))
 
                         if matches:
+                            assert orc_g is not None
                             # managing cases in which a name string was already retrieved but the one
                             # provided by the mapping is better
                             f_name = orc_f
@@ -631,7 +634,7 @@ class PubmedProcessing(RaProcessor):
             except ValueError:
                 return []
 
-        references_string = item.get("references")
+        references_string = item["references"]
         cited_ids = references_string.split()
 
         for cited_id in cited_ids:

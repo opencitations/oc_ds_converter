@@ -6,7 +6,6 @@
 
 
 import os.path
-import shutil
 import tempfile
 import unittest
 from os.path import join
@@ -89,6 +88,7 @@ class PubMedProcess(unittest.TestCase):
 
         output = find_missing_chuncks([(0,6), (21,27)], 7)
         expected = ([(7,13), (14, 20)], 28)
+        assert output is not None
 
         self.assertTrue(all(x in output[0] for x in expected[0]))
         self.assertTrue(all(x in expected[0] for x in output[0]))

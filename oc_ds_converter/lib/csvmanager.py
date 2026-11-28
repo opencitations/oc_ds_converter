@@ -28,6 +28,7 @@ class CSVManager(object):
                 self.__load_csv()
     
     def __get_existing_files(self) -> list:
+        assert self.output_path is not None
         files_to_process = []
         if exists(self.output_path):
             for cur_dir, _, cur_files in walk(self.output_path):
@@ -82,6 +83,7 @@ class CSVManager(object):
         return result
     
     def dump_data(self, file_name:str) -> None:
+        assert self.output_path is not None
         path = join(self.output_path, file_name)
         if not exists(path):
             with open(path, 'w', encoding='utf-8', newline='') as f:

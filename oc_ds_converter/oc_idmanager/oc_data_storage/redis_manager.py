@@ -3,6 +3,8 @@
 #
 # SPDX-License-Identifier: ISC
 
+from collections.abc import Iterable, Mapping
+
 from oc_ds_converter.oc_idmanager.oc_data_storage.storage_manager import StorageManager
 from oc_ds_converter.datasource.redis import RedisDataSource
 import fakeredis
@@ -27,7 +29,7 @@ class RedisStorageManager(StorageManager):
         super().__init__(**params)
 
 
-    def set_full_value(self, id_name: str, value: dict) -> None:
+    def set_full_value(self, id: str, value: Mapping[str, object]) -> None:
         """
         It allows to set the counter value of provenance entities.
 
@@ -38,7 +40,7 @@ class RedisStorageManager(StorageManager):
         :raises ValueError: if ``value`` is neither 0 nor 1 (0 is False, 1 is True).
         :return: None
         """
-        id_name = str(id_name)
+        id_name = str(id)
         if not isinstance(value, dict):
             raise ValueError("value must be dict")
         if not isinstance(self.get_value(id_name), bool):
@@ -81,7 +83,7 @@ class RedisStorageManager(StorageManager):
             self.PROCESS_redis.mset(redis_dict)
 
 
-    def get_value(self, id: str):
+    def get_value(self, id: str) -> bool | None:
         """
         It allows to read the value of the identifier.
 
@@ -92,6 +94,7 @@ class RedisStorageManager(StorageManager):
         id_name = str(id)
         result = self.PROCESS_redis.get(id_name)
         if result:
+            assert isinstance(result, (bytes, str, int))
             result = int(result.decode("utf-8")) if isinstance(result, bytes) else int(result)
             return True if result == 1 else False
         return None
@@ -110,8 +113,10 @@ class RedisStorageManager(StorageManager):
     def delete_storage(self):
         self.PROCESS_redis.flushdb()
 
-    def get_all_keys(self):
-        result = [x for x in self.PROCESS_redis.scan_iter('*')]
+    def get_all_keys(self) -> set[str]:
+        keys = self.PROCESS_redis.scan_iter('*')
+        assert isinstance(keys, Iterable)
+        result = [x for x in keys]
         if result:
             if isinstance(result[0], bytes):
                 result = {x.decode("utf-8") for x in result}

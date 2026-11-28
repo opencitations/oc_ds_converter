@@ -5,11 +5,17 @@
 from datetime import datetime
 from typing import List, Tuple
 
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Tag
 from oc_ds_converter.oc_idmanager import DOIManager, ORCIDManager
 from oc_ds_converter.lib.csvmanager import CSVManager
 
 from oc_ds_converter.ra_processor import RaProcessor
+
+
+def _find_tag(context: Tag, name: str) -> Tag:
+    tag = context.find(name)
+    assert tag is not None
+    return tag
 
 
 class MedraProcessing(RaProcessor):
@@ -28,9 +34,11 @@ class MedraProcessing(RaProcessor):
         return self.normalise_unicode(metadata)
     
     def extract_from_book(self, xml_soup:BeautifulSoup) -> dict:
-        ids = [self.get_id(xml_soup)]
+        doi = self.get_id(xml_soup)
+        assert doi is not None
+        ids = [doi]
         ids.extend(self.get_isbn(xml_soup))
-        title = xml_soup.find('Title').find('TitleText').get_text()
+        title = _find_tag(_find_tag(xml_soup, 'Title'), 'TitleText').get_text()
         authors, editors = self.get_contributors(xml_soup)
         return {
             'id': ' '.join(ids),
@@ -48,10 +56,10 @@ class MedraProcessing(RaProcessor):
 
     def extract_from_book_chapter(self, xml_soup:BeautifulSoup) -> dict:
         venue_ids = self.get_isbn(xml_soup)
-        monographic_work = xml_soup.find('MonographicWork')
-        content_item = xml_soup.find('ContentItem')
-        title_chapter = content_item.find('Title').find('TitleText').get_text()
-        title_book = monographic_work.find('Title').find('TitleText').get_text()
+        monographic_work = _find_tag(xml_soup, 'MonographicWork')
+        content_item = _find_tag(xml_soup, 'ContentItem')
+        title_chapter = _find_tag(_find_tag(content_item, 'Title'), 'TitleText').get_text()
+        title_book = _find_tag(_find_tag(monographic_work, 'Title'), 'TitleText').get_text()
         authors, editors = self.get_contributors(content_item)
         venue_name = title_book if title_book != title_chapter else ''
         return {
@@ -69,16 +77,16 @@ class MedraProcessing(RaProcessor):
         }
 
     def extract_from_journal_article(self, xml_soup:BeautifulSoup) -> dict:
-        serial_publication = xml_soup.find('SerialPublication')
-        serial_work = serial_publication.find('SerialWork')
+        serial_publication = _find_tag(xml_soup, 'SerialPublication')
+        serial_work = _find_tag(serial_publication, 'SerialWork')
         publisher_name = self.get_publisher(serial_work)
-        journal_issue = xml_soup.find('JournalIssue')
-        volume = journal_issue.find('JournalVolumeNumber')
-        volume = volume.get_text() if volume else ''
-        issue = journal_issue.find('JournalIssueNumber')
-        issue = issue.get_text() if issue else ''
-        content_item = xml_soup.find('ContentItem')
-        title = content_item.find('Title').find('TitleText').get_text()
+        journal_issue = _find_tag(xml_soup, 'JournalIssue')
+        volume_tag = journal_issue.find('JournalVolumeNumber')
+        volume = volume_tag.get_text() if volume_tag else ''
+        issue_tag = journal_issue.find('JournalIssueNumber')
+        issue = issue_tag.get_text() if issue_tag else ''
+        content_item = _find_tag(xml_soup, 'ContentItem')
+        title = _find_tag(_find_tag(content_item, 'Title'), 'TitleText').get_text()
         authors, editors = self.get_contributors(xml_soup)
         venue_name, venue_ids = self.get_venue(xml_soup)
         return {
@@ -89,7 +97,7 @@ class MedraProcessing(RaProcessor):
             'volume': volume,
             'venue': self.build_venue_string(venue_name, venue_ids),
             'pub_date': self.get_pub_date(content_item),
-            'pages': self.get_pages(content_item),
+            'pages': self.get_page_range(content_item),
             'type': 'journal article',
             'publisher': publisher_name,
             'editor': '; '.join(editors)
@@ -102,13 +110,15 @@ class MedraProcessing(RaProcessor):
             venue = venue_name
         elif venue_ids and not venue_name:
             venue = f"[{' '.join(venue_ids)}]"
-        elif not venue_ids and not venue_name:
+        else:
             venue = ''
         return venue
 
     def extract_from_series(self, xml_soup:BeautifulSoup) -> dict:
         venue_name, venue_ids = self.get_venue(xml_soup)
-        ids = [self.get_id(xml_soup)]
+        doi = self.get_id(xml_soup)
+        assert doi is not None
+        ids = [doi]
         ids.extend(venue_ids)
         return {
             'id': ' '.join(ids),
@@ -120,29 +130,30 @@ class MedraProcessing(RaProcessor):
             'pub_date': self.get_pub_date(xml_soup),
             'pages': '',
             'type': 'series',
-            'publisher': self.get_publisher(xml_soup.find('SerialPublication').find('SerialWork')),
+            'publisher': self.get_publisher(_find_tag(_find_tag(xml_soup, 'SerialPublication'), 'SerialWork')),
             'editor': ''
         }
     
-    def get_id(self, context:BeautifulSoup) -> str:
+    def get_id(self, context:Tag) -> str | None:
         doi_manager = DOIManager(use_api_service=False)
-        return doi_manager.normalise(context.find('DOI').get_text(), include_prefix=True)
+        return doi_manager.normalise(_find_tag(context, 'DOI').get_text(), include_prefix=True)
     
-    def get_isbn(self, context:BeautifulSoup) -> str:
-        product_identifiers: List[BeautifulSoup] = context.find_all('ProductIdentifier')
+    def get_isbn(self, context:Tag) -> list:
+        product_identifiers: List[Tag] = context.find_all('ProductIdentifier')
         isbn_list = list()
         if product_identifiers:
             for product_identifier in product_identifiers:
-                if product_identifier.find('ProductIDType').get_text() in {'02', '15'}:
-                    self.isbn_worker(product_identifier.find('IDValue').get_text(), isbn_list)
+                if _find_tag(product_identifier, 'ProductIDType').get_text() in {'02', '15'}:
+                    self.isbn_worker(_find_tag(product_identifier, 'IDValue').get_text(), isbn_list)
         return isbn_list
     
-    def get_contributors(self, context:BeautifulSoup) -> Tuple[list, list]:
-        contributors: List[BeautifulSoup] = context.find_all('Contributor')
-        authors = list(); editors = list()
+    def get_contributors(self, context:Tag) -> Tuple[list, list]:
+        contributors: List[Tag] = context.find_all('Contributor')
+        authors = list()
+        editors = list()
         contributor_roles = {'A': authors, 'B': editors}
         for i, contributor in enumerate(contributors):
-            contributor_role = contributor.find('ContributorRole').get_text()[0]
+            contributor_role = _find_tag(contributor, 'ContributorRole').get_text()[0]
             person_name_inverted = contributor.find('PersonNameInverted')
             corporate_name = contributor.find('CorporateName')
             person_name = contributor.find('PersonName')
@@ -167,13 +178,13 @@ class MedraProcessing(RaProcessor):
             sequence_number = contributor.find('SequenceNumber')
             sequence_number = int(sequence_number.get_text()) if sequence_number else i
             if is_there_name_id:
-                name_id = self._om.normalise(is_there_name_id.find('IDValue').get_text(), include_prefix=True)
+                name_id = self._om.normalise(_find_tag(is_there_name_id, 'IDValue').get_text(), include_prefix=True)
                 author += f' [{name_id}]'
             contributor_roles[contributor_role].append((sequence_number, author))
         contributor_roles = {k:[ra[1] for ra in sorted(v, key=lambda x:x[0])] for k,v in contributor_roles.items()}
         return contributor_roles['A'], contributor_roles['B']
     
-    def get_pub_date(self, context:BeautifulSoup) -> str:
+    def get_pub_date(self, context:Tag) -> str:
         raw_date = context.find('PublicationDate')
         if not raw_date:
             raw_date = context.find('Date')
@@ -189,7 +200,7 @@ class MedraProcessing(RaProcessor):
                 clean_date = datetime.strptime(raw_date, '%Y').strftime('%Y')
         return clean_date
 
-    def get_pages(self, context:BeautifulSoup) -> str:
+    def get_page_range(self, context:Tag) -> str:
         page_run = context.find('PageRun')
         if page_run:
             starting_page = page_run.find('FirstPageNumber')
@@ -205,31 +216,31 @@ class MedraProcessing(RaProcessor):
             pages = ''
         return pages
     
-    def get_publisher(self, context:BeautifulSoup) -> str:
+    def get_publisher(self, context:Tag) -> str:
         publisher = context.find('Publisher')
         if publisher:
             publisher_name = publisher.find('PublisherName')
-            if publisher:
+            if publisher_name:
                 return publisher_name.get_text()
         return ''
     
-    def get_venue(self, context:BeautifulSoup) -> str:
-        serial_publication = context.find('SerialPublication')
-        serial_work = serial_publication.find('SerialWork')
-        serial_work_titles: List[BeautifulSoup] = serial_work.find_all('Title')
+    def get_venue(self, context:Tag) -> Tuple[str | None, list]:
+        serial_publication = _find_tag(context, 'SerialPublication')
+        serial_work = _find_tag(serial_publication, 'SerialWork')
+        serial_work_titles: List[Tag] = serial_work.find_all('Title')
         venue_name = None
         for serial_work_title in serial_work_titles:
-            if serial_work_title.find('TitleType').get_text() == '01':
-                venue_name = serial_work_title.find('TitleText').get_text()
-            elif serial_work_title.find('TitleType').get_text() == '05':
-                venue_name = serial_work_title.find('TitleText').get_text()
-        serial_versions: List[BeautifulSoup] = serial_publication.find_all('SerialVersion')
+            if _find_tag(serial_work_title, 'TitleType').get_text() == '01':
+                venue_name = _find_tag(serial_work_title, 'TitleText').get_text()
+            elif _find_tag(serial_work_title, 'TitleType').get_text() == '05':
+                venue_name = _find_tag(serial_work_title, 'TitleText').get_text()
+        serial_versions: List[Tag] = serial_publication.find_all('SerialVersion')
         venue_ids = list()
         for serial_version in serial_versions:
             product_id_type = serial_version.find('ProductIDType')
-            if serial_version.find('ProductForm').get_text() in {'JD', 'JB'} and product_id_type:
+            if _find_tag(serial_version, 'ProductForm').get_text() in {'JD', 'JB'} and product_id_type:
                 if product_id_type.get_text() == '07':
-                    id_value = serial_version.find('IDValue').get_text()
+                    id_value = _find_tag(serial_version, 'IDValue').get_text()
                     id_value = id_value + 'X' if len(id_value) == 7 else id_value
                     self.issn_worker(id_value, venue_ids)
         return venue_name, venue_ids
@@ -246,4 +257,6 @@ class MedraProcessing(RaProcessor):
             br_type = 'journal issue'
         elif xml_soup.find('DOISerialTitleWork'):
             br_type = 'series'
+        else:
+            raise UnboundLocalError("cannot access local variable 'br_type' where it is not associated with a value")
         return br_type

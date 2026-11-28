@@ -52,6 +52,7 @@ class OpenAlexIdentifierManagerTest(unittest.TestCase):
         with self.subTest(msg="get_extra_info=True, allow_extra_api=None"):
             oalm = OpenAlexManager()
             output = oalm.exists('openalex:W748315831', get_extra_info=True, allow_extra_api=None)
+            assert isinstance(output, tuple)
             expected_output = (True, {'valid': True})
             self.assertEqual(expected_output[0], output[0])
             # self.assertCountEqual({k:v for k,v in expected_output[1].items() if k!= "author"}, {k:v for k,v in output[1].items() if k!= "author"})
@@ -168,13 +169,16 @@ class OpenAlexIdentifierManagerTest(unittest.TestCase):
         sql_file = OpenAlexManager(testing=True, use_api_service=True)
         for oalid in to_insert:
             norm_id = sql_file.normalise(oalid, include_prefix=True)
+            assert norm_id is not None
             is_valid = sql_file.is_valid(norm_id)
+            assert isinstance(is_valid, bool)
             sql_file.storage_manager.set_value(norm_id, is_valid)
 
         sql_no_api = OpenAlexManager(testing=True, use_api_service=False)
         # Copy values from the first manager to the second for testing
         for oalid in to_insert:
             norm_id = sql_no_api.normalise(oalid, include_prefix=True)
+            assert norm_id is not None
             value = sql_file.storage_manager.get_value(norm_id)
             if value is not None:
                 sql_no_api.storage_manager.set_value(norm_id, value)
@@ -183,7 +187,9 @@ class OpenAlexIdentifierManagerTest(unittest.TestCase):
         self.assertTrue(all(sql_no_api.normalise(x, include_prefix=True) in all_db_keys for x in to_insert))
         self.assertTrue(sql_no_api.is_valid(self.valid_wid))  # is stored as valid
         self.assertFalse(sql_no_api.is_valid(self.invalid_wid))  # is stored as invalid
-        self.assertTrue(sql_no_api.is_valid(sql_no_api.normalise(self.invalid_sid, include_prefix=True)))  # not stored, has correct syntax
+        norm_id = sql_no_api.normalise(self.invalid_sid, include_prefix=True)
+        assert norm_id is not None
+        self.assertTrue(sql_no_api.is_valid(norm_id))  # not stored, has correct syntax
         sql_no_api.storage_manager.delete_storage()
 
     def test_openalex_sqlite_nofile_noapi(self):

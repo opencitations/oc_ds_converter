@@ -43,13 +43,11 @@ class NIHPreProcessing(Preprocessing):
             except OverflowError:
                 maxInt = int(maxInt / 10)
 
-        all_files = self.get_all_files(self._input_dir, self._req_type)
+        all_files, _ = self.get_all_files(self._input_dir, self._req_type)
         count = 0
         lines = []
         headers = self._filter
-        for file_idx, file in enumerate(all_files):
-            if isinstance(file, list):
-                file = file[0]
+        for file in all_files:
             if file:
                 #df = pd.DataFrame()
                 iter_csv = pd.read_csv(file, usecols=self._filter, chunksize=1000, engine='python')
@@ -70,18 +68,19 @@ class NIHPreProcessing(Preprocessing):
                                         lines = self.splitted_to_file(
                                             count, self._interval, self._output_dir, lines, headers
                                     )
-                                except:
+                                except Exception:
                                     print("error with line:", line)
-                        except:
+                        except Exception:
                             print("error with chunk:", chunk)
-                except:
+                except Exception:
                     print("error with pd.read_csv")
 
         if len(lines) > 0:
             self.splitted_to_file(count, self._interval, self._output_dir, lines, headers)
 
 
-    def splitted_to_file(self, cur_n, target_n, out_dir, data, headers=None):
+    def splitted_to_file(self, cur_n, target_n, out_dir, data, headers=None) -> list:
+        assert headers is not None
         if int(cur_n) != 0 and int(cur_n) % int(target_n) == 0:
             # to be logged: print("Processed lines:", cur_n, ". Reduced csv nr.", cur_n // target_n)
             filename = "CSVFile_" + str(cur_n // target_n) + self._req_type
@@ -102,4 +101,4 @@ class NIHPreProcessing(Preprocessing):
                 writer = csv.writer(f_out)
                 writer.writerow(headers)
                 writer.writerows(data)
-            return
+            return []

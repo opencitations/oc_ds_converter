@@ -9,7 +9,7 @@ from json import loads
 from re import match, sub
 from time import sleep
 from typing import Optional
-from urllib.parse import quote, unquote
+from urllib.parse import unquote
 
 from oc_ds_converter.oc_idmanager.base import IdentifierManager
 from oc_ds_converter.oc_idmanager.oc_data_storage.storage_manager import StorageManager
@@ -40,8 +40,8 @@ class RORManager(IdentifierManager):
             return None
 
 
-    def is_valid(self, ror_id, get_extra_info=False):
-        ror_id = self.normalise(ror_id, include_prefix=True)
+    def is_valid(self, id_string: str, get_extra_info: bool = False) -> bool | tuple[bool, dict[str, object]]:
+        ror_id = self.normalise(id_string, include_prefix=True)
 
         if ror_id is None:
             if get_extra_info:
@@ -55,9 +55,10 @@ class RORManager(IdentifierManager):
             else:
                 if get_extra_info:
                     info = self.exists(ror_id, get_extra_info=True)
+                    assert isinstance(info, tuple)
                     self.storage_manager.set_full_value(ror_id, info[1])
                     return (info[0] and self.syntax_ok(ror_id)), info[1]
-                validity_check = self.syntax_ok(ror_id) and self.exists(ror_id)
+                validity_check = self.syntax_ok(ror_id) and bool(self.exists(ror_id))
                 self.storage_manager.set_value(ror_id, validity_check)
 
                 return validity_check
@@ -75,7 +76,7 @@ class RORManager(IdentifierManager):
                 self._p if include_prefix else "",
                 ror_id_string.strip().lower(),
             )
-        except:
+        except (AttributeError, TypeError):
             # Any error in processing the ROR ID will return None
             return None
 
@@ -86,10 +87,10 @@ class RORManager(IdentifierManager):
         # Check if the ID matches the correct format without protocol or domain
         return True if match(r"^ror:0[a-hj-km-np-tv-z|0-9]{6}[0-9]{2}$", id_string) else False
 
-    def exists(self, ror_id_full, get_extra_info=False, allow_extra_api=None):
+    def exists(self, id_string: str, get_extra_info: bool = False, allow_extra_api: str | None = None) -> bool | tuple[bool, dict[str, object]]:
         valid_bool = True
         if self._use_api_service:
-            ror_id = self.normalise(ror_id_full)
+            ror_id = self.normalise(id_string)
             if ror_id is not None:
                 tentative = 3
                 while tentative:
@@ -100,7 +101,7 @@ class RORManager(IdentifierManager):
                             r.encoding = "utf-8"
                             json_res = loads(r.text)
                             if get_extra_info:
-                                extra_info_result = {}
+                                extra_info_result: dict[str, object] = {}
                                 try:
                                     result = True if json_res['id'] else False
                                     extra_info_result['valid'] = result

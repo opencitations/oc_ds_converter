@@ -43,7 +43,7 @@ class JIDManager(IdentifierManager):
         else:
             return None
 
-    def is_valid(self, jid, get_extra_info=False):
+    def is_valid(self, id_string: str, get_extra_info: bool = False) -> bool | tuple[bool, dict[str, object]]:
         """Check if a jid is valid.
 
             Args:
@@ -52,7 +52,7 @@ class JIDManager(IdentifierManager):
             Returns:
                 bool: true if the jid is valid, false otherwise.
         """
-        jid = self.normalise(jid, include_prefix=True)
+        jid = self.normalise(id_string, include_prefix=True)
 
         if jid is None:
             return False
@@ -65,9 +65,10 @@ class JIDManager(IdentifierManager):
             else:
                 if get_extra_info:
                     info = self.exists(jid, get_extra_info=True)
+                    assert isinstance(info, tuple)
                     self.storage_manager.set_full_value(jid, info[1])
                     return (info[0] and self.syntax_ok(jid)), info[1]
-                validity_check = self.syntax_ok(jid) and self.exists(jid) 
+                validity_check = self.syntax_ok(jid) and bool(self.exists(jid))
                 self.storage_manager.set_value(jid, validity_check)
 
                 return validity_check
@@ -91,7 +92,7 @@ class JIDManager(IdentifierManager):
                 jid_string = id_string
             jid_string = sub("[^/a-z0-9]", "", jid_string.lower())
             return "%s%s" % (self._p if include_prefix else "", jid_string)
-        except:
+        except (AttributeError, TypeError):
             # Any error in processing the JID will return None
             return None
 
@@ -102,10 +103,10 @@ class JIDManager(IdentifierManager):
 
 
 
-    def exists(self, jid_full, get_extra_info=False, allow_extra_api=None):
+    def exists(self, id_string: str, get_extra_info: bool = False, allow_extra_api: str | None = None) -> bool | tuple[bool, dict[str, object]]:
         valid_bool = True
         if self.use_api_service:
-            jid = self.normalise(jid_full)
+            jid = self.normalise(id_string)
             if jid is not None:
                 tentative = 3
                 while tentative:
@@ -114,7 +115,9 @@ class JIDManager(IdentifierManager):
                         r = get(self._api+ "/do?service=2&cdjournal=" + quote(jid), headers=self._headers, timeout=30)
                         #fromstring() parses XML from a string directly into an Element, which is the root element of the parsed tree
                         root = ET.fromstring(r.content)
-                        status = root.find(".//{http://www.w3.org/2005/Atom}status").text
+                        status_element = root.find(".//{http://www.w3.org/2005/Atom}status")
+                        assert status_element is not None
+                        status = status_element.text
                         if status =="0":
                             if get_extra_info:
                                 return True, self.extra_info(r.content)
@@ -131,7 +134,9 @@ class JIDManager(IdentifierManager):
                                     r = get(self._api+ "/do?service=2&cdjournal=" + quote(jid), headers=self._headers, timeout=30)
                                     # fromstring() parses XML from a string directly into an Element, which is the root element of the parsed tree
                                     root = ET.fromstring(r.content)
-                                    status = root.find(".//{http://www.w3.org/2005/Atom}status").text
+                                    status_element = root.find(".//{http://www.w3.org/2005/Atom}status")
+                                    assert status_element is not None
+                                    status = status_element.text
                                     if status == "0":
                                         if get_extra_info:
                                             return True, self.extra_info(r.content)
@@ -189,7 +194,7 @@ class JIDManager(IdentifierManager):
         return valid_bool
 
 
-    def extra_info(self, api_response, choose_api=None, info_dict={}):
+    def extra_info(self, api_response: bytes | str, choose_api=None, info_dict={}):
         result = {}
         result["valid"] = True
         return result

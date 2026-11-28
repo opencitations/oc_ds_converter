@@ -46,8 +46,8 @@ class PMCIDManager(IdentifierManager):
             return None
 
 
-    def is_valid(self, pmcid, get_extra_info=False):
-        pmcid = self.normalise(pmcid, include_prefix=True)
+    def is_valid(self, id_string: str, get_extra_info: bool = False) -> bool | tuple[bool, dict[str, object]]:
+        pmcid = self.normalise(id_string, include_prefix=True)
 
         if pmcid is None:
             return False
@@ -58,9 +58,10 @@ class PMCIDManager(IdentifierManager):
             else:
                 if get_extra_info:
                     info = self.exists(pmcid, get_extra_info=True)
+                    assert isinstance(info, tuple)
                     self.storage_manager.set_full_value(pmcid,info[1])
                     return (info[0] and self.syntax_ok(pmcid)), info[1]
-                validity_check = self.syntax_ok(pmcid) and self.exists(pmcid) 
+                validity_check = self.syntax_ok(pmcid) and bool(self.exists(pmcid))
                 self.storage_manager.set_value(pmcid, validity_check)
 
                 return validity_check
@@ -79,7 +80,7 @@ class PMCIDManager(IdentifierManager):
                 self._p if include_prefix else "",
                 pmcid_string.strip(),
             )
-        except:
+        except (AttributeError, TypeError, ValueError):
             # Any error in processing the DOI will return None
             return None
 
@@ -89,10 +90,10 @@ class PMCIDManager(IdentifierManager):
             id_string = self._p + id_string
         return True if match(r"^pmcid:PMC[1-9]\d+(\.\d{1,2})?$", id_string) else False
 
-    def exists(self, pmcid_full, get_extra_info=False, allow_extra_api=None):
+    def exists(self, id_string: str, get_extra_info: bool = False, allow_extra_api: str | None = None) -> bool | tuple[bool, dict[str, object]]:
         valid_bool = True
         if self._use_api_service:
-            pmcid = self.normalise(pmcid_full)
+            pmcid = self.normalise(id_string)
             if pmcid is not None:
                 tentative = 3
                 while tentative:
@@ -109,7 +110,7 @@ class PMCIDManager(IdentifierManager):
                             r.encoding = "utf-8"
                             json_res = loads(r.text)
                             if get_extra_info:
-                                extra_info_result = {}
+                                extra_info_result: dict[str, object] = {}
                                 try:
                                     result = True if not json_res['records'][0].get('status') =='error' else False
                                     extra_info_result['valid'] = result

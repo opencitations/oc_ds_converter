@@ -39,7 +39,7 @@ class ORCIDManager(IdentifierManager):
         else:
             return None
 
-    def is_valid(self, id_string, get_extra_info=False):
+    def is_valid(self, id_string: str, get_extra_info: bool = False) -> bool | tuple[bool, dict[str, object]]:
         orcid = self.normalise(id_string, include_prefix=True)
         if orcid is None:
             if get_extra_info:
@@ -55,9 +55,10 @@ class ORCIDManager(IdentifierManager):
             else:
                 if get_extra_info:
                     info = self.exists(orcid, get_extra_info=True)
+                    assert isinstance(info, tuple)
                     self.storage_manager.set_full_value(orcid,info[1])
                     return (info[0] and self.check_digit(orcid) and self.syntax_ok(orcid)), info[1]
-                validity_check = self.syntax_ok(orcid) and self.check_digit(orcid) and self.exists(orcid) 
+                validity_check = self.syntax_ok(orcid) and self.check_digit(orcid) and bool(self.exists(orcid))
                 self.storage_manager.set_value(orcid, validity_check)
                 return validity_check
 
@@ -73,20 +74,20 @@ class ORCIDManager(IdentifierManager):
                 orcid_string[8:12],
                 orcid_string[12:16],
             )
-        except:  # Any error in processing the id will return None
+        except (AttributeError, TypeError):  # Any error in processing the id will return None
             return None
 
-    def check_digit(self, orcid):
-        if orcid.startswith(self._p):
-            spl = orcid.find(self._p) + len(self._p)
-            orcid = orcid[spl:]
+    def check_digit(self, id_string):
+        if id_string.startswith(self._p):
+            spl = id_string.find(self._p) + len(self._p)
+            id_string = id_string[spl:]
         total = 0
-        for d in sub("[^X0-9]", "", orcid.upper())[:-1]:
+        for d in sub("[^X0-9]", "", id_string.upper())[:-1]:
             i = 10 if d == "X" else int(d)
             total = (total + i) * 2
         reminder = total % 11
         result = (12 - reminder) % 11
-        return (str(result) == orcid[-1]) or (result == 10 and orcid[-1] == "X")
+        return (str(result) == id_string[-1]) or (result == 10 and id_string[-1] == "X")
 
     def syntax_ok(self, id_string):
         if not id_string.startswith(self._p):
@@ -94,12 +95,12 @@ class ORCIDManager(IdentifierManager):
         return True if match("^orcid:([0-9]{4}-){3}[0-9]{3}[0-9X]$", id_string, re.IGNORECASE) else False
 
 
-    def exists(self, orcid, get_extra_info=False, allow_extra_api=None):
-        info_dict = {"id": orcid}
+    def exists(self, id_string: str, get_extra_info: bool = False, allow_extra_api: str | None = None) -> bool | tuple[bool, dict[str, object]]:
+        info_dict: dict[str, object] = {"id": id_string}
         valid_bool = True
         if self._use_api_service:
             self._headers["Accept"] = "application/json"
-            orcid = self.normalise(orcid)
+            orcid = self.normalise(id_string)
             info_dict = {"id":orcid}
             if orcid is not None:
                 tentative = 3
@@ -145,45 +146,45 @@ class ORCIDManager(IdentifierManager):
                 name = person["name"]
                 try:
                     family_name = name['family-name']['value']
-                except:
+                except (KeyError, TypeError):
                     pass
                 try:
                     given_name = name['given-names']['value']
-                except:
+                except (KeyError, TypeError):
                     pass
-            except:
+            except (KeyError, TypeError):
                 given_name = ""
                 family_name = ""
             try:
                 email = str(person["emails"]["email"]) if person["emails"]["email"] else ""
-            except:
+            except (KeyError, TypeError):
                 pass
             try:
                 external_identifiers = {}
                 for y in person["external-identifiers"]:
                     k_vs = {x.get("external-id-type"): x.get("external-id-value") for x in y["external-identifier"]}
                     external_identifiers.update(k_vs)
-            except:
+            except (KeyError, TypeError, AttributeError):
                 external_identifiers = {}
 
-        except:
+        except (KeyError, TypeError):
             pass
 
         try:
             history = api_response.get("history")
             try:
                 submission_date = self.timestamp_to_date(history["submission-date"]["value"])
-            except:
+            except Exception:
                 submission_date = ""
             try:
                 update_date = self.timestamp_to_date(history["last-modified-date"]["value"])
-            except:
+            except Exception:
                 pass
 
-        except:
+        except AttributeError:
             history = ""
 
-        result = {}
+        result: dict[str, object] = {}
         result["valid"] = True
         result["family_name"] = family_name
         result["given_name"] = given_name

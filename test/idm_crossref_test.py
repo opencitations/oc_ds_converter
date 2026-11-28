@@ -9,13 +9,7 @@ import unittest
 from os import makedirs
 from os.path import exists, join
 
-import xmltodict
-from oc_ds_converter.oc_idmanager import *
-from oc_ds_converter.oc_idmanager.base import IdentifierManager
-from requests import ReadTimeout, get
-from requests.exceptions import ConnectionError
-from oc_ds_converter.oc_idmanager.oc_data_storage.storage_manager import StorageManager
-from oc_ds_converter.oc_idmanager.oc_data_storage.in_memory_manager import InMemoryStorageManager
+from oc_ds_converter.oc_idmanager.crossref import CrossrefManager
 from oc_ds_converter.oc_idmanager.oc_data_storage.sqlite_manager import SqliteStorageManager
 from oc_ds_converter.oc_idmanager.oc_data_storage.redis_manager import RedisStorageManager
 
@@ -61,6 +55,7 @@ class CrossrefIdentifierManagerTest(unittest.TestCase):
         with self.subTest(msg="get_extra_info=True, allow_extra_api=None"):
             crmngr = CrossrefManager()
             output = crmngr.exists(self.valid_crmid1, get_extra_info=True, allow_extra_api=None)
+            assert isinstance(output, tuple)
             expected_output = (True, {'valid': True})
             self.assertEqual(expected_output[0], output[0])
             # self.assertCountEqual({k:v for k,v in expected_output[1].items() if k!= "author"}, {k:v for k,v in output[1].items() if k!= "author"})
@@ -181,13 +176,16 @@ class CrossrefIdentifierManagerTest(unittest.TestCase):
         sql_file = CrossrefManager(testing=True, use_api_service=True)
         for crmid in to_insert:
             norm_id = sql_file.normalise(crmid, include_prefix=True)
+            assert norm_id is not None
             is_valid = sql_file.is_valid(norm_id)
+            assert isinstance(is_valid, bool)
             sql_file.storage_manager.set_value(norm_id, is_valid)
 
         sql_no_api = CrossrefManager(testing=True, use_api_service=False)
         # Copy values from the first manager to the second for testing
         for crmid in to_insert:
             norm_id = sql_no_api.normalise(crmid, include_prefix=True)
+            assert norm_id is not None
             value = sql_file.storage_manager.get_value(norm_id)
             if value is not None:
                 sql_no_api.storage_manager.set_value(norm_id, value)
@@ -196,7 +194,9 @@ class CrossrefIdentifierManagerTest(unittest.TestCase):
         self.assertTrue(all(sql_no_api.normalise(x, include_prefix=True) in all_db_keys for x in to_insert))
         self.assertTrue(sql_no_api.is_valid(self.valid_crmid1))  # is stored as valid
         self.assertFalse(sql_no_api.is_valid(self.invalid_crmid1))  # is stored as invalid
-        self.assertTrue(sql_no_api.is_valid(sql_no_api.normalise(self.invalid_crmid2, include_prefix=True)))  # not stored, has correct syntax
+        norm_id = sql_no_api.normalise(self.invalid_crmid2, include_prefix=True)
+        assert norm_id is not None
+        self.assertTrue(sql_no_api.is_valid(norm_id))  # not stored, has correct syntax
         sql_no_api.storage_manager.delete_storage()
 
     def test_crossref_sqlite_nofile_noapi(self):
@@ -239,7 +239,9 @@ class CrossrefIdentifierManagerTest(unittest.TestCase):
         redis_file = CrossrefManager(storage_manager=storage_manager, use_api_service=True)
         for id in to_insert:
             norm_id = redis_file.normalise(id, include_prefix=True)
+            assert norm_id is not None
             is_valid = redis_file.is_valid(norm_id)
+            assert isinstance(is_valid, bool)
             # insert_tup = (norm_id, is_valid)
             redis_file.storage_manager.set_value(norm_id, is_valid)
 

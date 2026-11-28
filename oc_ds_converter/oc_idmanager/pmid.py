@@ -12,8 +12,9 @@ from time import sleep
 from urllib.parse import quote
 
 from bs4 import BeautifulSoup
-from oc_ds_converter.oc_idmanager import *
 from oc_ds_converter.oc_idmanager.base import IdentifierManager
+from oc_ds_converter.oc_idmanager.doi import DOIManager
+from oc_ds_converter.oc_idmanager.issn import ISSNManager
 from requests import ReadTimeout, get
 from requests.exceptions import ConnectionError
 
@@ -59,8 +60,8 @@ class PMIDManager(IdentifierManager):
         else:
             return None
 
-    def is_valid(self, pmid, get_extra_info=False):
-        pmid = self.normalise(pmid, include_prefix=True)
+    def is_valid(self, id_string: str, get_extra_info: bool = False) -> bool | tuple[bool, dict[str, object]]:
+        pmid = self.normalise(id_string, include_prefix=True)
 
         if not pmid:
             return False
@@ -71,9 +72,10 @@ class PMIDManager(IdentifierManager):
             else:
                 if get_extra_info:
                     info = self.exists(pmid, get_extra_info=True)
+                    assert isinstance(info, tuple)
                     self.storage_manager.set_full_value(pmid,info[1])
                     return (info[0] and self.syntax_ok(pmid)), info[1]
-                validity_check = self.syntax_ok(pmid) and self.exists(pmid) 
+                validity_check = self.syntax_ok(pmid) and bool(self.exists(pmid))
                 self.storage_manager.set_value(pmid, validity_check)
 
                 return validity_check
@@ -85,7 +87,7 @@ class PMIDManager(IdentifierManager):
         try:
             pmid_string = sub(r"^0+", "", sub(r"\0+", "", (sub(r"[^\d+]", "", id_string))))
             return "%s%s" % (self._p if include_prefix else "", pmid_string)
-        except:
+        except Exception:
             # Any error in processing the PMID will return None
             return None
 
@@ -94,13 +96,13 @@ class PMIDManager(IdentifierManager):
             id_string = self._p + id_string
         return True if match(r"^pmid:[1-9]\d*$", id_string) else False
 
-    def exists(self, pmid_full, get_extra_info=False, allow_extra_api=None):
+    def exists(self, id_string: str, get_extra_info: bool = False, allow_extra_api: str | None = None) -> bool | tuple[bool, dict[str, object]]:
         valid_bool = True
-        pmid = pmid_full
+        pmid = id_string
         pmid_p = "pmid:"+pmid if not pmid.startswith("pmid:") else pmid
         if self._use_api_service:
-            pmid = self.normalise(pmid_full)
-            pmid_p = self.normalise(pmid_full, include_prefix=True)
+            pmid = self.normalise(id_string)
+            pmid_p = self.normalise(id_string, include_prefix=True)
             if pmid is not None:
                 tentative = 3
                 while tentative:
@@ -144,8 +146,8 @@ class PMIDManager(IdentifierManager):
             return valid_bool, {"id":pmid_p, "valid": valid_bool}
         return valid_bool
 
-    def extra_info(self, api_response, choose_api=None, info_dict={}):
-        result = {}
+    def extra_info(self, api_response: str, choose_api=None, info_dict={}):
+        result: dict[str, object] = {}
         result["valid"] = True
 
         try:
@@ -160,7 +162,7 @@ class PMIDManager(IdentifierManager):
                     if norm_title is not None:
                         title = norm_title
                         break
-        except:
+        except TypeError:
             title = ""
 
         result["title"] = title
@@ -177,44 +179,48 @@ class PMIDManager(IdentifierManager):
                     if norm_fau is not None:
                         authors.add(norm_fau)
             authorsList = list(authors)
-        except:
+        except TypeError:
             authorsList = []
 
         result["author"] = authorsList
 
         try:
-            date = re.search(self._date_regex,
+            date_match = re.search(self._date_regex,
                 api_response,
                 re.IGNORECASE,
-            ).group(1)
-            re_search = re.search(
-                r"(\d{4})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+((3[0-1])|([1-2][0-9])|([0]?[1-9]))",
-                date,
-                re.IGNORECASE,
             )
-            if re_search is not None:
-                src = re_search.group(0)
-                datetime_object = datetime.strptime(src, "%Y %b %d")
-                pmid_date = datetime.strftime(datetime_object, "%Y-%m-%d")
+            if date_match is None:
+                pmid_date = ""
             else:
+                date = date_match.group(1)
                 re_search = re.search(
-                    r"(\d{4})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)",
+                    r"(\d{4})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+((3[0-1])|([1-2][0-9])|([0]?[1-9]))",
                     date,
                     re.IGNORECASE,
                 )
                 if re_search is not None:
                     src = re_search.group(0)
-                    datetime_object = datetime.strptime(src, "%Y %b")
-                    pmid_date = datetime.strftime(datetime_object, "%Y-%m")
+                    datetime_object = datetime.strptime(src, "%Y %b %d")
+                    pmid_date = datetime.strftime(datetime_object, "%Y-%m-%d")
                 else:
-                    re_search = re.search(r"(\d{4})", date)
+                    re_search = re.search(
+                        r"(\d{4})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)",
+                        date,
+                        re.IGNORECASE,
+                    )
                     if re_search is not None:
-                        src = re.search(r"(\d{4})", date).group(0)
-                        datetime_object = datetime.strptime(src, "%Y")
-                        pmid_date = datetime.strftime(datetime_object, "%Y")
+                        src = re_search.group(0)
+                        datetime_object = datetime.strptime(src, "%Y %b")
+                        pmid_date = datetime.strftime(datetime_object, "%Y-%m")
                     else:
-                        pmid_date = ""
-        except:
+                        re_search = re.search(r"(\d{4})", date)
+                        if re_search is not None:
+                            src = re_search.group(0)
+                            datetime_object = datetime.strptime(src, "%Y")
+                            pmid_date = datetime.strftime(datetime_object, "%Y")
+                        else:
+                            pmid_date = ""
+        except (TypeError, ValueError):
             pmid_date = ""
         result["pub_date"] = pmid_date
 
@@ -228,7 +234,7 @@ class PMIDManager(IdentifierManager):
                     if norm_issn is not None:
                         issnset.add(norm_issn)
             issnlist = list(issnset)
-        except:
+        except TypeError:
             issnlist = []
 
         # CONTINUA DA QUI
@@ -245,7 +251,7 @@ class PMIDManager(IdentifierManager):
                     if norm_jour is not None:
                         jur_title = norm_jour
                         break
-        except:
+        except TypeError:
             jur_title = ""
 
         result["venue"] = (
@@ -262,7 +268,7 @@ class PMIDManager(IdentifierManager):
                     if norm_volume is not None:
                         volume = norm_volume
                         break
-        except:
+        except TypeError:
             volume = ""
 
         result["volume"] = volume
@@ -279,7 +285,7 @@ class PMIDManager(IdentifierManager):
                     if norm_issue is not None:
                         issue = norm_issue
                         break
-        except:
+        except TypeError:
             issue = ""
 
         result["issue"] = issue
@@ -296,7 +302,7 @@ class PMIDManager(IdentifierManager):
                     if norm_pag is not None:
                         pag = norm_pag
                         break
-        except:
+        except TypeError:
             pag = ""
 
         result["page"] = pag
@@ -313,7 +319,7 @@ class PMIDManager(IdentifierManager):
                     if norm_type is not None:
                         pub_types.add(norm_type)
             typeslist = list(pub_types)
-        except:
+        except TypeError:
             typeslist = []
 
         result["type"] = typeslist
@@ -330,7 +336,7 @@ class PMIDManager(IdentifierManager):
                     if norm_pbs is not None:
                         publisher.add(norm_pbs)
             publisherlist = list(publisher)
-        except:
+        except TypeError:
             publisherlist = []
 
         result["publisher"] = publisherlist
@@ -347,7 +353,7 @@ class PMIDManager(IdentifierManager):
                     if norm_ed is not None:
                         editor.add(norm_ed)
             editorlist = list(editor)
-        except:
+        except TypeError:
             editorlist = []
 
         result["editor"] = editorlist
@@ -371,7 +377,7 @@ class PMIDManager(IdentifierManager):
                         break
                     else:
                         doi = ""
-        except:
+        except TypeError:
             doi = ""
 
         result["doi"] = doi

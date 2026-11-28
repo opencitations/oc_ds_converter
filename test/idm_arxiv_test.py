@@ -112,13 +112,16 @@ class ArxivIdentifierManagerTest(unittest.TestCase):
         sql_file = ArXivManager(testing=True, use_api_service=True)
         for arxiv_id in to_insert:
             norm_id = sql_file.normalise(arxiv_id, include_prefix=True)
+            assert norm_id is not None
             is_valid = sql_file.is_valid(norm_id)
+            assert isinstance(is_valid, bool)
             sql_file.storage_manager.set_value(norm_id, is_valid)
 
         sql_no_api = ArXivManager(testing=True, use_api_service=False)
         # Copy values from the first manager to the second for testing
         for arxiv_id in to_insert:
             norm_id = sql_no_api.normalise(arxiv_id, include_prefix=True)
+            assert norm_id is not None
             value = sql_file.storage_manager.get_value(norm_id)
             if value is not None:
                 sql_no_api.storage_manager.set_value(norm_id, value)
@@ -173,13 +176,16 @@ class ArxivIdentifierManagerTest(unittest.TestCase):
         sql_file = ArXivManager(testing=True, use_api_service=True)
         for id in to_insert:
             norm_id = sql_file.normalise(id, include_prefix=True)
+            assert norm_id is not None
             is_valid = sql_file.is_valid(norm_id)
+            assert isinstance(is_valid, bool)
             sql_file.storage_manager.set_value(norm_id,is_valid)
 
         sql_no_api = ArXivManager(testing=True, use_api_service=False)
         # Copy values from the first manager to the second for testing
         for id in to_insert:
             norm_id = sql_no_api.normalise(id, include_prefix=True)
+            assert norm_id is not None
             value = sql_file.storage_manager.get_value(norm_id)
             if value is not None:
                 sql_no_api.storage_manager.set_value(norm_id, value)

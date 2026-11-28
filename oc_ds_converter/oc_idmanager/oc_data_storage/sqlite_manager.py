@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 import os.path
 import pathlib
 import sqlite3
@@ -50,7 +51,7 @@ class SqliteStorageManager(StorageManager):
             id TEXT PRIMARY KEY,
             value INTEGER)""")
 
-    def set_full_value(self, id: str, value: dict[str, str | bool | object]) -> None:
+    def set_full_value(self, id: str, value: Mapping[str, object]) -> None:
         """
         It allows to set the counter value of provenance entities.
 

@@ -16,7 +16,6 @@ import tarfile
 import unicodedata
 from collections import defaultdict
 from langdetect import detect, detect_langs
-from oc_ds_converter.jalc.jalc_processing import JalcProcessing
 class CountMetadataLang:
 
     def get_all_files_by_type(self, i_dir_or_compr: str, req_type: str):
@@ -425,7 +424,7 @@ class CountMetadataLang:
                         for pub_dict in data['publisher_list']:
                            if pub_dict.get("lang"):
                                 lang = pub_dict["lang"].lower()
-                                if not lang in lang_dict["publishers"].keys():
+                                if lang not in lang_dict["publishers"].keys():
                                     lang_dict["publishers"][lang] = 1
                                 else:
                                     lang_dict["publishers"][lang] += 1
@@ -434,7 +433,7 @@ class CountMetadataLang:
                         for title in title_list:
                             if title.get("lang"):
                                 lang = title["lang"].lower()
-                                if not lang in lang_dict["titles"].keys():
+                                if lang not in lang_dict["titles"].keys():
                                     lang_dict["titles"][lang] = 1
                                 else:
                                     lang_dict["titles"][lang] += 1
@@ -445,7 +444,7 @@ class CountMetadataLang:
                             for creator in names_list:
                                 if creator.get("lang"):
                                     lang = creator["lang"].lower()
-                                    if not lang in lang_dict["authors"].keys():
+                                    if lang not in lang_dict["authors"].keys():
                                         lang_dict["authors"][lang] = 1
                                     else:
                                         lang_dict["authors"][lang] += 1
@@ -459,7 +458,7 @@ class CountMetadataLang:
                         for venue in venues:
                             if venue.get("lang"):
                                 lang = venue["lang"].lower()
-                                if not lang in lang_dict["journal_titles"]:
+                                if lang not in lang_dict["journal_titles"]:
                                     lang_dict["journal_titles"][lang] = 1
                                 else:
                                     lang_dict["journal_titles"][lang] += 1
@@ -499,7 +498,7 @@ class CountMetadataLang:
                                     for pub_dict in citation['publisher_list']:
                                        if pub_dict.get("lang"):
                                             lang = pub_dict["lang"].lower()
-                                            if not lang in lang_dict["publishers"].keys():
+                                            if lang not in lang_dict["publishers"].keys():
                                                 lang_dict["publishers"][lang] = 1
                                             else:
                                                 lang_dict["publishers"][lang] += 1
@@ -508,7 +507,7 @@ class CountMetadataLang:
                                     for title in title_list:
                                         if title.get("lang"):
                                             lang = title["lang"].lower()
-                                            if not lang in lang_dict["titles"].keys():
+                                            if lang not in lang_dict["titles"].keys():
                                                 lang_dict["titles"][lang] = 1
                                             else:
                                                 lang_dict["titles"][lang] += 1
@@ -519,7 +518,7 @@ class CountMetadataLang:
                                         for creator in names_list:
                                             if creator.get("lang"):
                                                 lang = creator["lang"].lower()
-                                                if not lang in lang_dict["authors"].keys():
+                                                if lang not in lang_dict["authors"].keys():
                                                     lang_dict["authors"][lang] = 1
                                                 else:
                                                     lang_dict["authors"][lang] += 1
@@ -533,7 +532,7 @@ class CountMetadataLang:
                                     for venue in venues:
                                         if venue.get("lang"):
                                             lang = venue["lang"].lower()
-                                            if not lang in lang_dict["journal_titles"]:
+                                            if lang not in lang_dict["journal_titles"]:
                                                 lang_dict["journal_titles"][lang] = 1
                                             else:
                                                 lang_dict["journal_titles"][lang] += 1
@@ -549,7 +548,7 @@ class CountMetadataLang:
 
         return tot_lang_dict
 
-    def get_ja(cls, field: list):
+    def get_ja(self, field: list):
         """This method accepts as parameter a list containing dictionaries with the key "lang".
         If a metadata is originally furnished both in the original language and in the english translation,
         the method returns the japanese version, otherwise the english translation is returned."""
@@ -712,7 +711,7 @@ class CountMetadataLang:
                     if data.get("creator_list"):
                         creators = data.get("creator_list")
                         for c in creators:
-                            names = c['names'] if 'names' in c else ''
+                            names = c['names'] if 'names' in c else []
                             creator_lang = self.get_ja(names)
                             if creator_lang == '?':
                                 ja_name = c['names'][0]
@@ -849,7 +848,7 @@ class CountMetadataLang:
                                 if citation.get("creator_list"):
                                     creators = citation.get("creator_list")
                                     for c in creators:
-                                        names = c['names'] if 'names' in c else ''
+                                        names = c['names'] if 'names' in c else []
                                         creator_lang = self.get_ja(names)
                                         if creator_lang == '?':
                                             ja_name = c['names'][0]

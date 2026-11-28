@@ -7,7 +7,7 @@
 import os
 import unittest
 
-from oc_ds_converter.lib.jsonmanager import *
+from oc_ds_converter.lib.csvmanager import CSVManager
 from oc_ds_converter.openaire.openaire_processing import OpenaireProcessing
 #
 
@@ -258,6 +258,8 @@ class TestOpenaireProcessing(unittest.TestCase):
         pmid_string = "pmid"
         pmid_man_exp = op.get_id_manager(pmid_id, id_man_dict)
         pmid_man_exp_2 = op.get_id_manager(pmid_string, id_man_dict)
+        assert pmid_man_exp is not None
+        assert pmid_man_exp_2 is not None
 
         #check that the idmanager for the pmid was returned and that it works as expected
         self.assertTrue(pmid_man_exp.is_valid(pmid_id))
@@ -267,6 +269,8 @@ class TestOpenaireProcessing(unittest.TestCase):
         doi_string = "doi"
         doi_man_exp = op.get_id_manager(doi_id, id_man_dict)
         doi_man_exp_2 = op.get_id_manager(doi_string, id_man_dict)
+        assert doi_man_exp is not None
+        assert doi_man_exp_2 is not None
 
         #check that the idmanager for the doi was returned and that it works as expected
         self.assertTrue(doi_man_exp.is_valid(doi_id))
@@ -276,6 +280,8 @@ class TestOpenaireProcessing(unittest.TestCase):
         pmc_string = "pmcid"
         pmc_man_exp = op.get_id_manager(pmc_id, id_man_dict)
         pmc_man_exp_2 = op.get_id_manager(pmc_string, id_man_dict)
+        assert pmc_man_exp is not None
+        assert pmc_man_exp_2 is not None
 
         #check that the idmanager for the pmc was returned and that it works as expected
         self.assertTrue(pmc_man_exp.is_valid(pmc_id))
@@ -285,6 +291,8 @@ class TestOpenaireProcessing(unittest.TestCase):
         arxiv_string = "arxiv"
         arxiv_man_exp = op.get_id_manager(arxiv_id, id_man_dict)
         arxiv_man_exp_2 = op.get_id_manager(arxiv_string, id_man_dict)
+        assert arxiv_man_exp is not None
+        assert arxiv_man_exp_2 is not None
 
         #check that the idmanager for the arxiv was returned and that it works as expected
         self.assertTrue(arxiv_man_exp.is_valid(arxiv_id))
@@ -305,6 +313,8 @@ class TestOpenaireProcessing(unittest.TestCase):
         pmid_string = "pmid"
         pmid_man_exp = op.get_id_manager(pmid_id, id_man_dict)
         pmid_man_exp_2 = op.get_id_manager(pmid_string, id_man_dict)
+        assert pmid_man_exp is not None
+        assert pmid_man_exp_2 is not None
 
         #check that the idmanager for the pmid was returned and that it works as expected
         self.assertTrue(pmid_man_exp.is_valid(pmid_id))
@@ -314,6 +324,8 @@ class TestOpenaireProcessing(unittest.TestCase):
         doi_string = "doi"
         doi_man_exp = op.get_id_manager(doi_id, id_man_dict)
         doi_man_exp_2 = op.get_id_manager(doi_string, id_man_dict)
+        assert doi_man_exp is not None
+        assert doi_man_exp_2 is not None
 
         #check that the idmanager for the doi was returned and that it works as expected
         self.assertTrue(doi_man_exp.is_valid(doi_id))
@@ -323,6 +335,8 @@ class TestOpenaireProcessing(unittest.TestCase):
         pmc_string = "pmcid"
         pmc_man_exp = op.get_id_manager(pmc_id, id_man_dict)
         pmc_man_exp_2 = op.get_id_manager(pmc_string, id_man_dict)
+        assert pmc_man_exp is not None
+        assert pmc_man_exp_2 is not None
 
         #check that the idmanager for the pmc was returned and that it works as expected
         self.assertTrue(pmc_man_exp.is_valid(pmc_id))
@@ -332,6 +346,8 @@ class TestOpenaireProcessing(unittest.TestCase):
         arxiv_string = "arxiv"
         arxiv_man_exp = op.get_id_manager(arxiv_id, id_man_dict)
         arxiv_man_exp_2 = op.get_id_manager(arxiv_string, id_man_dict)
+        assert arxiv_man_exp is not None
+        assert arxiv_man_exp_2 is not None
 
         #check that the idmanager for the arxiv was returned and that it works as expected
         self.assertTrue(arxiv_man_exp.is_valid(arxiv_id))
@@ -1150,6 +1166,7 @@ class TestOpenaireProcessing(unittest.TestCase):
                                                               {'schema': 'doi', 'identifier': 'doi:10.1007/s12160-011-9282-0', 'valid': None}]}
         out_6 = op.to_validated_id_list(inp_6)
         exp_6 = ['pmid:20662931', 'doi:10.1007/s12160-011-9282-0']
+        assert out_6 is not None
         self.assertCountEqual(out_6, exp_6) #Test that sequence first contains the same elements as second, regardless of their order
         op.storage_manager.delete_storage()
 
@@ -1191,6 +1208,7 @@ class TestOpenaireProcessing(unittest.TestCase):
                                                                ]}
         out_11 = op.to_validated_id_list(inp_11)
         exp_11 = ['pmid:20662931', 'doi:10.1007/s12160-011-9282-0']
+        assert out_11 is not None
         self.assertCountEqual(out_11, exp_11) #Test that sequence first contains the same elements as second, regardless of their order
         op.storage_manager.delete_storage()
 
@@ -1312,6 +1330,7 @@ class TestOpenaireProcessing(unittest.TestCase):
                                                               {'schema': 'doi', 'identifier': 'doi:10.1007/s12160-011-9282-0', 'valid': None}]}
         out_6 = op.to_validated_id_list(inp_6)
         exp_6 = ['pmid:20662931', 'doi:10.1007/s12160-011-9282-0']
+        assert out_6 is not None
         self.assertCountEqual(out_6, exp_6) #Test that sequence first contains the same elements as second, regardless of their order
         op.storage_manager.delete_storage()
 
@@ -1353,6 +1372,7 @@ class TestOpenaireProcessing(unittest.TestCase):
                                                                ]}
         out_11 = op.to_validated_id_list(inp_11)
         exp_11 = ['pmid:20662931', 'doi:10.1007/s12160-011-9282-0']
+        assert out_11 is not None
         self.assertCountEqual(out_11, exp_11) #Test that sequence first contains the same elements as second, regardless of their order
         op.storage_manager.delete_storage()
 
@@ -1557,6 +1577,7 @@ class TestOpenaireProcessing(unittest.TestCase):
         
         # Create OpenaireProcessing instance with ORCID index
         op = OpenaireProcessing()
+        assert isinstance(op.orcid_index, CSVManager)
         # Correct format for add_value: id_string -> value
         op.orcid_index.add_value(test_doi, f"{test_name} [orcid:{test_orcid}]")
         

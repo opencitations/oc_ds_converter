@@ -4,13 +4,11 @@
 # SPDX-License-Identifier: ISC
 
 import json
-import sqlite3
 import os.path
 import unittest
 from os import makedirs
 from os.path import exists, join
 
-from oc_ds_converter.oc_idmanager import *
 from oc_ds_converter.oc_idmanager.ror import RORManager
 from oc_ds_converter.oc_idmanager.oc_data_storage.sqlite_manager import SqliteStorageManager
 from oc_ds_converter.oc_idmanager.oc_data_storage.in_memory_manager import InMemoryStorageManager
@@ -56,9 +54,15 @@ class RORIdentifierManagerTest(unittest.TestCase):
         self.assertTrue(rm_file.normalise(self.valid_ror_1, include_prefix=True) in self.data)
         self.assertTrue(rm_file.normalise(self.valid_ror_2, include_prefix=True) in self.data)
 
-        self.assertTrue(rm_file.is_valid(rm_file.normalise(self.valid_ror_1, include_prefix=True)))
-        self.assertTrue(rm_file.is_valid(rm_file.normalise(self.valid_ror_2, include_prefix=True)))
-        self.assertFalse(rm_file.is_valid(rm_file.normalise(self.invalid_ror_2, include_prefix=True)))
+        norm_id = rm_file.normalise(self.valid_ror_1, include_prefix=True)
+        assert norm_id is not None
+        self.assertTrue(rm_file.is_valid(norm_id))
+        norm_id = rm_file.normalise(self.valid_ror_2, include_prefix=True)
+        assert norm_id is not None
+        self.assertTrue(rm_file.is_valid(norm_id))
+        norm_id = rm_file.normalise(self.invalid_ror_2, include_prefix=True)
+        assert norm_id is not None
+        self.assertFalse(rm_file.is_valid(norm_id))
 
         rm_nofile_noapi = RORManager(storage_manager=InMemoryStorageManager(self.test_json_path), use_api_service=False)
         self.assertTrue(rm_nofile_noapi.is_valid(self.valid_ror_1))
@@ -166,14 +170,16 @@ class RORIdentifierManagerTest(unittest.TestCase):
         if os.path.exists(test_sqlite_db):
             os.remove(test_sqlite_db)
         to_insert = [self.invalid_ror_1, self.valid_ror_1, self.valid_ror_2]
-        sql_file = RORManager(storage_manager=SqliteStorageManager(test_sqlite_db), use_api_service=True)
+        sqlite_manager = SqliteStorageManager(test_sqlite_db)
+        sql_file = RORManager(storage_manager=sqlite_manager, use_api_service=True)
         for id in to_insert:
             norm_id = sql_file.normalise(id, include_prefix=True)
+            assert norm_id is not None
             is_valid = 1 if sql_file.is_valid(norm_id) else 0
             insert_tup = (norm_id, is_valid)
-            sql_file.storage_manager.cur.execute(f"INSERT OR REPLACE INTO info VALUES (?,?)", insert_tup)
-            sql_file.storage_manager.con.commit()
-        sql_file.storage_manager.con.close()
+            sqlite_manager.cur.execute("INSERT OR REPLACE INTO info VALUES (?,?)", insert_tup)
+            sqlite_manager.con.commit()
+        sqlite_manager.con.close()
 
         sql_no_api = RORManager(storage_manager=SqliteStorageManager(test_sqlite_db), use_api_service=False)
         all_db_keys = sql_no_api.storage_manager.get_all_keys()
@@ -228,7 +234,9 @@ class RORIdentifierManagerTest(unittest.TestCase):
         redis_file = RORManager(storage_manager=storage_manager, use_api_service=True)
         for id in to_insert:
             norm_id = redis_file.normalise(id, include_prefix=True)
+            assert norm_id is not None
             is_valid = redis_file.is_valid(norm_id)
+            assert isinstance(is_valid, bool)
             # insert_tup = (norm_id, is_valid)
             redis_file.storage_manager.set_value(norm_id, is_valid)
 

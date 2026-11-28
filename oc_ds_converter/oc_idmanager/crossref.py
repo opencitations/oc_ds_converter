@@ -31,15 +31,17 @@ class CrossrefManager(IdentifierManager):
         self._url_id_pref = "https://openalex.org/"
 
 
-    def validated_as_id(self, id_string):
+    def validated_as_id(self, id_string: str) -> bool | None:
         crossref_validation_value = self.storage_manager.get_value(id_string)
         if isinstance(crossref_validation_value, bool):
             return crossref_validation_value
         else:
             return None
 
-    def is_valid(self, cr_member_id, get_extra_info=False):
-        cr_member_id = self.normalise(cr_member_id, include_prefix=True)
+    def is_valid(
+        self, id_string: str, get_extra_info: bool = False
+    ) -> bool | tuple[bool, dict[str, object]]:
+        cr_member_id = self.normalise(id_string, include_prefix=True)
 
         if cr_member_id is None:
             if get_extra_info:
@@ -56,8 +58,7 @@ class CrossrefManager(IdentifierManager):
             result = self.exists(cr_member_id, get_extra_info=True)
             if isinstance(result, tuple):
                 valid, info = result
-                info_dict: dict[str, str | bool | object] = dict(info)
-                self.storage_manager.set_full_value(cr_member_id, info_dict)
+                self.storage_manager.set_full_value(cr_member_id, info)
                 return valid and self.syntax_ok(cr_member_id), info
             return False, {"id": cr_member_id, "valid": False}
 
@@ -92,7 +93,7 @@ class CrossrefManager(IdentifierManager):
         id_string: str,
         get_extra_info: bool = False,
         allow_extra_api: str | None = None,
-    ) -> bool | tuple[bool, dict[str, str | bool]]:
+    ) -> bool | tuple[bool, dict[str, object]]:
         valid_bool = True
         cr_member_id_full = self._p + id_string if not id_string.startswith(self._p) else id_string
 

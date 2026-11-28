@@ -104,7 +104,9 @@ class pmcIdentifierManagerTest(unittest.TestCase):
         self.assertTrue(am_file.normalise(self.valid_pmc_1, include_prefix=True) in self.data)
         self.assertTrue(am_file.normalise(self.invalid_pmc_4, include_prefix=True) in self.data)
         self.assertFalse(am_file.is_valid(self.invalid_pmc_1)) # is stored in support file as invalid
-        self.assertTrue(am_file.is_valid(am_file.normalise(self.invalid_pmc_3, include_prefix=True))) # is not stored in support file as invalid, does not exist but has correct syntax
+        norm_id = am_file.normalise(self.invalid_pmc_3, include_prefix=True)
+        assert norm_id is not None
+        self.assertTrue(am_file.is_valid(norm_id)) # is not stored in support file as invalid, does not exist but has correct syntax
 
     def test_pmc_memory_file_api(self):
         # Uses support file (without updating it)
@@ -153,6 +155,7 @@ class pmcIdentifierManagerTest(unittest.TestCase):
             norm_id = sql_file.normalise(pmcid, include_prefix=True)
             if norm_id:
                 is_valid = sql_file.is_valid(norm_id)
+                assert isinstance(is_valid, bool)
                 sql_file.storage_manager.set_value(norm_id, is_valid)
 
         sql_no_api = PMCIDManager(testing=True, use_api_service=False)
@@ -169,7 +172,9 @@ class pmcIdentifierManagerTest(unittest.TestCase):
         self.assertTrue(all(nid in all_db_keys for nid in normalized_ids if nid))
         self.assertTrue(sql_no_api.is_valid(self.valid_pmc_1))  # is stored as valid
         self.assertFalse(sql_no_api.is_valid(self.invalid_pmc_4))  # is stored as invalid
-        self.assertTrue(sql_no_api.is_valid(sql_no_api.normalise(self.invalid_pmc_3, include_prefix=True)))  # not stored, has correct syntax
+        norm_id = sql_no_api.normalise(self.invalid_pmc_3, include_prefix=True)
+        assert norm_id is not None
+        self.assertTrue(sql_no_api.is_valid(norm_id))  # not stored, has correct syntax
         sql_no_api.storage_manager.delete_storage()
 
     def test_pmc_sqlite_nofile_noapi(self):

@@ -12,6 +12,7 @@ from oc_ds_converter.crossref.crossref_processing import CrossrefProcessing
 from oc_ds_converter.datasource.orcid_index import PublishersRedis
 from oc_ds_converter.lib.csvmanager import CSVManager
 from oc_ds_converter.lib.jsonmanager import load_json
+from oc_ds_converter.oc_idmanager.issn import ISSNManager
 
 TEST_DIR = os.path.join("test", "crossref_processing")
 JSON_FILE = os.path.join(TEST_DIR, "0.json")
@@ -258,8 +259,8 @@ class TestCrossrefProcessing(unittest.TestCase):
         issn_man_exp_2 = c_processing.get_id_manager(issn_string, id_man_dict)
 
         #check that the idmanager for the issn was returned and that it works as expected
-        assert issn_man_exp is not None
-        assert issn_man_exp_2 is not None
+        assert isinstance(issn_man_exp, ISSNManager)
+        assert isinstance(issn_man_exp_2, ISSNManager)
         self.assertTrue(issn_man_exp.is_valid(issn_id))
         self.assertTrue(issn_man_exp_2.is_valid(issn_id))
 

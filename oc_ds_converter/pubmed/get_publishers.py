@@ -6,7 +6,7 @@
 import re
 
 import requests
-from lxml import etree
+import lxml.etree as etree
 
 
 class ExtractPublisherDOI(object):
@@ -52,7 +52,7 @@ class ExtractPublisherDOI(object):
                     req_data = req.json()
                     pref_to_publisher["name"] = req_data["message"]["name"]
                     extended_member_code = req_data["message"]["member"]
-                    reduced_member_code = (re.findall("(\d+)", extended_member_code))[0]
+                    reduced_member_code = (re.findall(r"(\d+)", extended_member_code))[0]
                     pref_to_publisher["crossref_member"] = reduced_member_code
                     pref_to_publisher["from"] = "Crossref"
                 else:
@@ -166,9 +166,9 @@ class ExtractPublisherDOI(object):
 
     def extract_publishers_v(self,doi_or_pref, enable_extraagencies=True, get_all_prefix_data=False, skip_update=False):
         if "/" in doi_or_pref:
-            prefix = re.findall("(10.\d{4,9})", doi_or_pref.split('/')[0])[0]
+            prefix = re.findall(r"(10.\d{4,9})", doi_or_pref.split('/')[0])[0]
         else:
-            prefix = re.findall("(10.\d{4,9})", doi_or_pref)[0]
+            prefix = re.findall(r"(10.\d{4,9})", doi_or_pref)[0]
         if not skip_update:
             self._prefix_to_data_dict = self.add_prefix_pub_data(prefix)
 

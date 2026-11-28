@@ -44,8 +44,8 @@ def extract_info(
 
     info_dict: dict[str, bool | object] = {"valid": True}
     metadata_manager = MetadataManager(
-        metadata_provider=choose_api,  # type: ignore[arg-type]
-        api_response=api_response,  # type: ignore[arg-type]
+        metadata_provider=choose_api,
+        api_response=api_response,
         orcid_doi_filepath=orcid_doi_filepath,
     )
     metadata = metadata_manager.extract_metadata()

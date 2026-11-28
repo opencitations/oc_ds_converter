@@ -5,6 +5,7 @@
 
 
 from abc import ABCMeta, abstractmethod
+from typing import Any
 
 
 class IdentifierManager(metaclass=ABCMeta):
@@ -26,7 +27,7 @@ class IdentifierManager(metaclass=ABCMeta):
 
     def is_valid(
         self, id_string: str, get_extra_info: bool = False
-    ) -> bool | tuple[bool, dict[str, str | bool]]:
+    ) -> bool | tuple[bool, dict[str, object]]:
         """Returns true if the id is valid, false otherwise.
 
         Args:
@@ -80,7 +81,7 @@ class IdentifierManager(metaclass=ABCMeta):
         id_string: str,
         get_extra_info: bool = False,
         allow_extra_api: str | None = None,
-    ) -> bool | tuple[bool, dict[str, str | bool]]:
+    ) -> bool | tuple[bool, dict[str, object]]:
         """Returns True if the id exists, False otherwise.
         Not all child classes check id existence because of API policies
 
@@ -99,7 +100,7 @@ class IdentifierManager(metaclass=ABCMeta):
 
     def extra_info(
         self,
-        api_response: dict[str, object],
+        api_response: Any,
         choose_api: str | None = None,
         info_dict: dict[str, object] | None = None,
     ) -> dict[str, object]:

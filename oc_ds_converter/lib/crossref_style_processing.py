@@ -9,6 +9,7 @@ import json
 import os
 import re
 from abc import abstractmethod
+from collections.abc import Iterable
 from pathlib import Path
 
 from bs4 import BeautifulSoup
@@ -174,7 +175,7 @@ class CrossrefStyleProcessing(RaProcessor):
         with open(path_obj, "w", encoding="utf-8") as fd:
             json.dump(dict_to_be_saved, fd, ensure_ascii=False, indent=4)
 
-    def get_redis_validity_list(self, id_list: list[str], redis_db: str) -> list[str]:
+    def get_redis_validity_list(self, id_list: Iterable[str], redis_db: str) -> list[str]:
         ids = list(id_list)
         if redis_db == "ra":
             validity = self.RA_redis.mexists_as_set(ids)

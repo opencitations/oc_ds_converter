@@ -35,31 +35,31 @@ class ISBNManager(IdentifierManager):
         try:
             isbn_string = sub("[^X0-9]", "", id_string.upper())
             return "%s%s" % (self._p if include_prefix else "", isbn_string)
-        except:  # Any error in processing the ISBN will return None
+        except (AttributeError, TypeError):  # Any error in processing the ISBN will return None
             return None
 
-    def check_digit(self, isbn):
-        if isbn.startswith(self._p):
-            spl = isbn.find(self._p) + len(self._p)
-            isbn = isbn[spl:]
+    def check_digit(self, id_string):
+        if id_string.startswith(self._p):
+            spl = id_string.find(self._p) + len(self._p)
+            id_string = id_string[spl:]
 
-        isbn = isbn.replace("-", "")
-        isbn = isbn.replace(" ", "")
+        id_string = id_string.replace("-", "")
+        id_string = id_string.replace(" ", "")
         check_digit = False
-        if len(isbn) == 13:
+        if len(id_string) == 13:
             total = 0
             val = 1
-            for x in isbn:
+            for x in id_string:
                 if x == "X":
                     x = 10
                 total += int(x)*val
                 val = 3 if val == 1 else val == 1
             if (total % 10) == 0:
                 check_digit = True
-        elif len(isbn) == 10:
+        elif len(id_string) == 10:
             total = 0
             val = 10
-            for x in isbn:
+            for x in id_string:
                 if x == "X":
                     x = 10
                 total += int(x)*val

@@ -71,7 +71,7 @@ class TestJalcPreprocessing(unittest.TestCase):
                         number_of_zip = len(file_names) // 100 + 1
                     elif len(file_names) > 100 and len(file_names) % 100 == 0:
                         number_of_zip = len(file_names) // 100
-                    elif len(file_names) < 100:
+                    else:
                         number_of_zip = 1
                     count += number_of_zip
                     number_extra_files = len(extra_file_names)
