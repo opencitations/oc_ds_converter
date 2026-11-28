@@ -99,23 +99,8 @@ class DOIManager(IdentifierManager):
             result = self.exists(doi, get_extra_info=True)
             valid_bool, extra_info = result  # type: ignore[misc]
             self.storage_manager.set_full_value(doi, extra_info)
-            valid = valid_bool and self.syntax_ok(doi)
-            if not valid and self._use_api_service:
-                repaired = self.attempt_repair(doi.replace(self._p, ""))
-                if repaired:
-                    repaired_doi = self._p + repaired
-                    repaired_result = self.exists(repaired_doi, get_extra_info=True)
-                    repaired_valid, repaired_info = repaired_result  # type: ignore[misc]
-                    self.storage_manager.set_full_value(repaired_doi, repaired_info)
-                    return repaired_valid, repaired_info
-            return valid, extra_info
+            return valid_bool and self.syntax_ok(doi), extra_info
         validity_check = self.syntax_ok(doi) and bool(self.exists(doi))
-        if not validity_check and self._use_api_service:
-            repaired = self.attempt_repair(doi.replace(self._p, ""))
-            if repaired:
-                repaired_doi = self._p + repaired
-                self.storage_manager.set_value(repaired_doi, True)
-                return True
         self.storage_manager.set_value(doi, validity_check)
         return validity_check
 
@@ -131,8 +116,6 @@ class DOIManager(IdentifierManager):
         return f"{self._p}{doi}" if include_prefix else doi
 
     def attempt_repair(self, doi: str) -> str | None:
-        if not self._use_api_service:
-            return None
         tmp_doi = doi
         suffix_match = re.search(self.suffix_regex, tmp_doi, re.IGNORECASE)
         if suffix_match:
@@ -142,9 +125,7 @@ class DOIManager(IdentifierManager):
         tmp_doi = re.sub("\\.\\.", ".", tmp_doi)
         tmp_doi = re.sub("<.*?>.*?</.*?>", "", tmp_doi)
         tmp_doi = re.sub("<.*?/>", "", tmp_doi)
-        if tmp_doi != doi and self.exists(tmp_doi):
-            return tmp_doi
-        return None
+        return tmp_doi if tmp_doi != doi else None
 
     def syntax_ok(self, id_string: str) -> bool:
         if not id_string.startswith(self._p):

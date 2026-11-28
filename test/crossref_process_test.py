@@ -14,7 +14,8 @@ import unittest
 from os.path import basename, join
 from pathlib import Path
 
-from oc_ds_converter.run.crossref_process import preprocess
+from oc_ds_converter.crossref.crossref_processing import CrossrefProcessing
+from oc_ds_converter.run.crossref_process import _process_cited_entities, preprocess
 
 
 class CrossrefProcessTest(unittest.TestCase):
@@ -383,6 +384,23 @@ class CrossrefProcessTest(unittest.TestCase):
 
         shutil.rmtree(citations_output_path)
         shutil.rmtree(self.output)
+
+
+def test_cited_entities_use_repaired_doi(storage_manager):
+    processor = CrossrefProcessing(storage_manager=storage_manager, testing=True)
+    entities = [
+        {"DOI": "10.1001/test.12345", "reference": [{"DOI": "10.1108/jd-12-2013-0166."}]},
+        {"DOI": "10.1063/1.4973421", "reference": [{"DOI": "10.1108/JD-12-2013-0166."}, {"DOI": "10.1108/jd-12-2013-0166"}]},
+    ]
+
+    cited_rows, citation_rows = _process_cited_entities(processor, entities)
+
+    assert [row["id"] for row in cited_rows] == ["doi:10.1108/jd-12-2013-0166"]
+    assert citation_rows == [
+        {"citing": "doi:10.1001/test.12345", "cited": "doi:10.1108/jd-12-2013-0166"},
+        {"citing": "doi:10.1063/1.4973421", "cited": "doi:10.1108/jd-12-2013-0166"},
+        {"citing": "doi:10.1063/1.4973421", "cited": "doi:10.1108/jd-12-2013-0166"},
+    ]
 
 
 if __name__ == '__main__':

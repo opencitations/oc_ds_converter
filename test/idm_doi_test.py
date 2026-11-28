@@ -9,6 +9,7 @@ from os import makedirs
 from os.path import exists, join
 
 from oc_ds_converter.oc_idmanager.doi import DOIManager
+from oc_ds_converter.oc_idmanager.oc_data_storage.in_memory_manager import InMemoryStorageManager
 
 class DOIIdentifierManagerTest(unittest.TestCase):
     """This class aim at testing identifiers manager."""
@@ -197,7 +198,7 @@ class DOIIdentifierManagerTest(unittest.TestCase):
     def test_attempt_repair_removes_double_underscore(self):
         dm = DOIManager(use_api_service=True)
         repaired = dm.attempt_repair("10.1108/jd__12-2013-0166")
-        self.assertIsNone(repaired)
+        self.assertEqual(repaired, "10.1108/jd_12-2013-0166")
 
     def test_attempt_repair_removes_double_dot(self):
         dm = DOIManager(use_api_service=True)
@@ -219,23 +220,25 @@ class DOIIdentifierManagerTest(unittest.TestCase):
         repaired = dm.attempt_repair("10.1108/jd-12-2013-0166")
         self.assertIsNone(repaired)
 
-    def test_attempt_repair_api_disabled_returns_none(self):
-        dm = DOIManager(use_api_service=False)
-        repaired = dm.attempt_repair("10.1108/jd-12-2013-0166\\")
-        self.assertIsNone(repaired)
-
-    def test_is_valid_repairs_malformed_doi(self):
+    def test_attempt_repair_strips_trailing_dot(self):
         dm = DOIManager(use_api_service=True)
+        repaired = dm.attempt_repair("doi:10.1108/jd-12-2013-0166.")
+        self.assertEqual(repaired, "doi:10.1108/jd-12-2013-0166")
+
+    def test_is_valid_rejects_malformed_doi(self):
+        dm = DOIManager(use_api_service=True, storage_manager=InMemoryStorageManager())
         malformed_doi = "10.1108/jd-12-2013-0166\\"
-        self.assertTrue(dm.is_valid(malformed_doi))
+        self.assertFalse(dm.is_valid(malformed_doi))
+        self.assertFalse(dm.storage_manager.get_value("doi:10.1108/jd-12-2013-0166\\"))
+        self.assertIsNone(dm.storage_manager.get_value("doi:10.1108/jd-12-2013-0166"))
 
-    def test_is_valid_repairs_malformed_doi_with_extra_info(self):
-        dm = DOIManager(use_api_service=True)
+    def test_is_valid_rejects_malformed_doi_with_extra_info(self):
+        dm = DOIManager(use_api_service=True, storage_manager=InMemoryStorageManager())
         malformed_doi = "10.1108/jd-12-2013-0166\\"
         result = dm.is_valid(malformed_doi, get_extra_info=True)
         assert isinstance(result, tuple)
-        self.assertTrue(result[0])
-        self.assertEqual(result[1]["id"], "10.1108/jd-12-2013-0166")
+        self.assertFalse(result[0])
+        self.assertEqual(result[1]["id"], "10.1108/jd-12-2013-0166\\")
 
     def test_is_valid_no_repair_when_api_disabled(self):
         dm = DOIManager(use_api_service=False)

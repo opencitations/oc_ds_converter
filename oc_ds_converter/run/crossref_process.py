@@ -217,31 +217,24 @@ def _process_cited_entities(
                     for cited_entity in cit_list_entities_dois:
                         norm_id = processor.doi_m.normalise(cited_entity, include_prefix=True)
 
-                        if norm_id:
-                            norm_id_dict_to_val = {"schema": "doi", "identifier": norm_id}
-                            stored_validity = processor.validated_as(norm_id_dict_to_val)
+                        if not norm_id:
+                            continue
+                        resolved = processor.resolve_cited_doi(norm_id)
+                        if resolved is None:
+                            continue
+                        target_id, first_seen = resolved
+                        valid_target_ids.append(target_id)
+                        if not first_seen:
+                            continue
+                        # If exclude_existing is enabled, skip metadata creation for entities already in Meta
+                        if processor.exclude_existing and processor.BR_redis.exists_as_set(target_id):
+                            continue
 
-                            if stored_validity is None:
-                                norm_id_dict = {"id": norm_id, "schema": "doi"}
-                                validated_list = processor.to_validated_id_list(norm_id_dict)
-
-                                if norm_id in validated_list:
-                                    valid_target_ids.append(norm_id)
-                                    # If exclude_existing is enabled, skip metadata creation for entities already in Meta
-                                    if processor.exclude_existing:
-                                        exists_in_meta = processor.BR_redis.exists_as_set(norm_id)
-                                        if exists_in_meta:
-                                            continue
-
-                                    cited_entity_dict = {"DOI": norm_id}
-                                    target_tab_data = processor.csv_creator(cited_entity_dict)
-
-                                    if target_tab_data:
-                                        processed_target_id = target_tab_data.get("id")
-                                        if processed_target_id:
-                                            cited_entity_rows.append(target_tab_data)
-                            elif stored_validity is True:
-                                valid_target_ids.append(norm_id)
+                        target_tab_data = processor.csv_creator({"DOI": target_id})
+                        if target_tab_data:
+                            processed_target_id = target_tab_data.get("id")
+                            if processed_target_id:
+                                cited_entity_rows.append(target_tab_data)
 
                     for target_id in valid_target_ids:
                         citation_rows.append({"citing": norm_source_id, "cited": target_id})

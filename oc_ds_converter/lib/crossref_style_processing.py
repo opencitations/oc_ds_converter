@@ -201,6 +201,19 @@ class CrossrefStyleProcessing(RaProcessor):
             return validity_value
         return None
 
+    def resolve_cited_doi(self, norm_id: str) -> tuple[str, bool] | None:
+        """Return the valid form of a cited DOI, repairing it if needed,
+        and whether this call validated it for the first time."""
+        stored_validity = self.validated_as({"schema": "doi", "identifier": norm_id})
+        if stored_validity is True:
+            return norm_id, False
+        if stored_validity is None and norm_id in self.to_validated_id_list({"id": norm_id, "schema": "doi"}):
+            return norm_id, True
+        repaired_id = self.tmp_doi_m.attempt_repair(norm_id)
+        if repaired_id is None:
+            return None
+        return self.resolve_cited_doi(repaired_id)
+
     def to_validated_id_list(self, norm_id_dict: dict[str, str]) -> list[str]:
         valid_id_list: list[str] = []
         norm_id = norm_id_dict["id"]
