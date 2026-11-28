@@ -1,3 +1,10 @@
+## [2.0.4](https://github.com/opencitations/oc_ds_converter/compare/v2.0.3...v2.0.4) (2026-11-28)
+
+### Bug Fixes
+
+* clear all ruff and pyright errors [release] ([25448c4](https://github.com/opencitations/oc_ds_converter/commit/25448c40cf8a7957acce7e901782e3fa5ff93e1e))
+* **doi:** stop writing malformed cited DOIs to the output ([0d5ed6c](https://github.com/opencitations/oc_ds_converter/commit/0d5ed6c477a8356a391e743d8a645871258c3152))
+
 ## [2.0.3](https://github.com/opencitations/oc_ds_converter/compare/v2.0.2...v2.0.3) (2026-06-12)
 
 
