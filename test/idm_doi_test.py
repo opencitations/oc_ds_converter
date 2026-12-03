@@ -218,6 +218,11 @@ class DOIIdentifierManagerTest(unittest.TestCase):
         repaired = dm.attempt_repair("10.1108/jd-12-2013-0166<br/>")
         self.assertEqual(repaired, "10.1108/jd-12-2013-0166")
 
+    def test_attempt_repair_normalizes_hyphens(self):
+        dm = DOIManager(use_api_service=True)
+        repaired = dm.attempt_repair("10.1108/jd\u201012\u20102013\u20100166")
+        self.assertEqual(repaired, "10.1108/jd-12-2013-0166")
+
     def test_attempt_repair_no_change_returns_none(self):
         dm = DOIManager(use_api_service=True)
         repaired = dm.attempt_repair("10.1108/jd-12-2013-0166")

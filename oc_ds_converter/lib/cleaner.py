@@ -15,6 +15,7 @@ from oc_ds_converter.oc_idmanager import DOIManager, ISBNManager, ISSNManager, O
 
 from oc_ds_converter.lib.master_of_regex import (
     comma_and_spaces,
+    hyphen_like_characters,
     invalid_vi_patterns,
     issues_valid_patterns,
     volumes_valid_patterns,
@@ -83,10 +84,7 @@ class Cleaner:
 
         :returns: str -- the string with normalized hyphens
         '''
-        string = self.string
-        wrong_characters = {'\u00AD', '\u06D4', '\u2010', '\u2011', '\u2012', '\u2013', '\u2014', '\u2043', '\u2212', '\u2796', '\u2CBA', '\uFE58'}
-        for c in wrong_characters:
-            string = string.replace(c, '\u002D')
+        string = re.sub(hyphen_like_characters, '\u002D', self.string)
         if 'isbn:' in string:
             string.replace(u'\u002D', '')
         return string
