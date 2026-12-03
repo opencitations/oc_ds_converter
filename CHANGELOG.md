@@ -1,3 +1,9 @@
+## [2.0.5](https://github.com/opencitations/oc_ds_converter/compare/v2.0.4...v2.0.5) (2026-12-03)
+
+### Bug Fixes
+
+* **doi:** repair cited DOIs written with hyphen-like characters [release] ([8e2b890](https://github.com/opencitations/oc_ds_converter/commit/8e2b890588f4b9207223fd763426d5bd5495d8f3)), closes [#16](https://github.com/opencitations/oc_ds_converter/issues/16)
+
 ## [2.0.4](https://github.com/opencitations/oc_ds_converter/compare/v2.0.3...v2.0.4) (2026-11-28)
 
 ### Bug Fixes
