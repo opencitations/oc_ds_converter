@@ -26,7 +26,8 @@ comma_and_spaces = r'\s*,\s*'
 # It captures one or more spaces.
 one_or_more_spaces = r'\s+'
 
-hyphen_like_characters = r'[\u00AD\u06D4\u2010-\u2014\u2043\u2212\u2796\u2CBA\uFE58]'
+soft_hyphen = '\u00AD'
+hyphen_like_characters = r'[\u06D4\u2010-\u2014\u2043\u2212\u2796\u2CBA\uFE58\uFF0D]'
 
 # It captures any pages range separator.
 pages_separator = r'[^A-Za-z\d]+(?=[A-Za-z\d]+)'

@@ -18,6 +18,7 @@ from oc_ds_converter.lib.master_of_regex import (
     hyphen_like_characters,
     invalid_vi_patterns,
     issues_valid_patterns,
+    soft_hyphen,
     volumes_valid_patterns,
 )
 
@@ -33,6 +34,7 @@ class Cleaner:
     def normalize_hyphens(self) -> str:
         '''
         It replaces any hyphen, dash and minus sign with a hyphen-minus character.
+        Soft hyphens are removed, because they only mark where a word may break across lines.
         This is done for pages, IDs and dates.
 
         .. list-table:: Comparison between the various characters similar to hyphen-minus
@@ -45,9 +47,6 @@ class Cleaner:
             * - U+002D
                 - -
                 - Hyphen-minus
-            * - U+00AD
-                - ­
-                - Soft hyphen
             * - U+06D4
                 - ۔
                 - Arabic Full Stop
@@ -81,10 +80,13 @@ class Cleaner:
             * - U+FE58
                 - ﹘
                 - Small Em Dash
+            * - U+FF0D
+                - －
+                - Fullwidth Hyphen-minus
 
         :returns: str -- the string with normalized hyphens
         '''
-        string = re.sub(hyphen_like_characters, '\u002D', self.string)
+        string = re.sub(hyphen_like_characters, '\u002D', self.string.replace(soft_hyphen, ''))
         if 'isbn:' in string:
             string.replace(u'\u002D', '')
         return string

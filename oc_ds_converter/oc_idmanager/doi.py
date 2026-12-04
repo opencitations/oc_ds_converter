@@ -11,7 +11,7 @@ import re
 from re import match, sub
 from urllib.parse import quote, unquote
 
-from oc_ds_converter.lib.master_of_regex import hyphen_like_characters
+from oc_ds_converter.lib.master_of_regex import hyphen_like_characters, soft_hyphen
 from oc_ds_converter.metadata_manager import MetadataManager
 from oc_ds_converter.oc_idmanager.base import IdentifierManager
 from oc_ds_converter.oc_idmanager.isbn import ISBNManager
@@ -118,7 +118,7 @@ class DOIManager(IdentifierManager):
         return f"{self._p}{doi}" if include_prefix else doi
 
     def attempt_repair(self, doi: str) -> str | None:
-        tmp_doi = re.sub(hyphen_like_characters, "-", doi)
+        tmp_doi = re.sub(hyphen_like_characters, "-", doi.replace(soft_hyphen, ""))
         suffix_match = re.search(self.suffix_regex, tmp_doi, re.IGNORECASE)
         if suffix_match:
             tmp_doi = suffix_match.group(1)

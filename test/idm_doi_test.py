@@ -220,7 +220,12 @@ class DOIIdentifierManagerTest(unittest.TestCase):
 
     def test_attempt_repair_normalizes_hyphens(self):
         dm = DOIManager(use_api_service=True)
-        repaired = dm.attempt_repair("10.1108/jd\u201012\u20102013\u20100166")
+        repaired = dm.attempt_repair("10.1108/jd\u201012\u20102013\uff0d0166")
+        self.assertEqual(repaired, "10.1108/jd-12-2013-0166")
+
+    def test_attempt_repair_removes_soft_hyphens(self):
+        dm = DOIManager(use_api_service=True)
+        repaired = dm.attempt_repair("10.1108/jd-12-20\u00ad13-0166")
         self.assertEqual(repaired, "10.1108/jd-12-2013-0166")
 
     def test_attempt_repair_no_change_returns_none(self):
