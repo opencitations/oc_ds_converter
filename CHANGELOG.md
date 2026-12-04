@@ -1,3 +1,9 @@
+## [2.0.6](https://github.com/opencitations/oc_ds_converter/compare/v2.0.5...v2.0.6) (2026-12-04)
+
+### Bug Fixes
+
+* **doi:** drop soft hyphens and handle the fullwidth hyphen-minus [release] ([85f930e](https://github.com/opencitations/oc_ds_converter/commit/85f930ed6ce0f93b31fdd17367145a03bbaf1236)), closes [#16](https://github.com/opencitations/oc_ds_converter/issues/16)
+
 ## [2.0.5](https://github.com/opencitations/oc_ds_converter/compare/v2.0.4...v2.0.5) (2026-12-03)
 
 ### Bug Fixes
