@@ -654,7 +654,7 @@ wheels = [
 
 [[package]]
 name = "oc-ds-converter"
-version = "2.0.6"
+version = "2.0.7"
 source = { editable = "." }
 dependencies = [
     { name = "beautifulsoup4" },

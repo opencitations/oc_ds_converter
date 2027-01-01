@@ -1,3 +1,9 @@
+## [2.0.7](https://github.com/opencitations/oc_ds_converter/compare/v2.0.6...v2.0.7) (2027-01-01)
+
+### Bug Fixes
+
+* **jalc:** discard placeholder authors and dates, keep institution names whole [release] ([e63146e](https://github.com/opencitations/oc_ds_converter/commit/e63146e2cbab1df859a8a6b6b7d71697f91d6810))
+
 ## [2.0.6](https://github.com/opencitations/oc_ds_converter/compare/v2.0.5...v2.0.6) (2026-12-04)
 
 ### Bug Fixes
